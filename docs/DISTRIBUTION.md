@@ -58,9 +58,31 @@ Supported targets are bun-windows-x64, bun-linux-x64, bun-linux-arm64, bun-darwi
 
 Local package builds and ordinary main-branch pushes publish nothing. The current workflow can publish both npm and GitHub Releases only when manually dispatched on a matching version tag with publish enabled, after all native verification jobs pass. The npm account, package ownership and protected environment are external prerequisites.
 
+### Scripted version bump and npm publication
+
+Maintainer contract: `npm run release -- patch|minor|major|current [--publish]` runs from the source checkout, not the installed package. Bump modes update package.json and package-lock.json together with npm version, without automatic Git commits/tags or version lifecycle scripts. `current` retains the version for first publication or a deliberate retry.
+
+- Without `--publish`, prepare and verify only; never contact npm's publication endpoint.
+- With `--publish`, check the public-registry login before modifying versions, then publish only after source checks and the installed-tarball browser scenario pass.
+- Always build/test a fresh tarball for the resulting version and publish that exact artifact with install/lifecycle scripts disabled. Stop on the first failure; never publish an older artifact or automatically retry an uncertain publication.
+- Preserve the bumped version on failure. Inspect registry state before retrying with `current`; do not silently roll back package metadata. No automatic Git push, release tag or GitHub Release creation.
+
+```sh
+# Prepare 0.1.1 from 0.1.0 without publishing:
+npm run release -- patch
+# After reviewing the prepared release, verify again and publish it:
+npm run release -- current --publish
+# Or bump, verify and publish in one explicit command:
+npm run release -- minor --publish
+```
+
+`--publish` is a public external action and requires the intended npm account's ownership, verified email and interactive 2FA. This local npm-only path is independent of the five-platform GitHub release gate below. If using that combined CI publication path instead, prepare locally without `--publish`, commit the version files, and create the matching tag; do not publish the same version through both paths.
+
+Observed local verification: the actual `patch` command in an isolated source copy advanced 0.1.0 to 0.1.1, passed 85 tests and TypeScript checks, and installed/exercised axcanvas-0.1.1.tgz with real Chrome/ELK Worker layout, review/submission and both region commands. It completed in prepare-only mode without publication. The working repository version was not changed; registry publication and other platforms were not exercised.
+
 ### First npm publication
 
-The current package name/version is axcanvas@0.1.0, unscoped/public. Registry lookup does not reserve a name or prove it can be registered. If npm rejects the name or another owner claims it, choose an owned scope/name and update package metadata, lockfile, examples and release commands before rebuilding; do not publish under an unrelated identity.
+The package is axcanvas, unscoped/public. The bootstrap examples below assume version 0.1.0; substitute the actual package.json version, or use `npm run release -- current --publish` to resolve and verify it automatically. Registry lookup does not reserve a name or prove it can be registered. If npm rejects the name or another owner claims it, choose an owned scope/name and update package metadata, lockfile, examples and release commands before rebuilding; do not publish under an unrelated identity.
 
 1. Create/sign in to the intended npm account, verify its email and enable account 2FA. Use interactive login rather than sharing a password, OTP or token in chat.
 2. From this repository, log in to the public registry and confirm the publishing identity:
