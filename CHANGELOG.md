@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rename the npm package to `@layorixinc/axcanvas` after npm rejected the unscoped name as too similar to `canvas`. Keep the `axcanvas` executable; migrate lockfile identity, installed-consumer paths, release tarball selection and installation/publication instructions.
 - Add `npm run release -- patch|minor|major|current [--publish]` to update package/lockfile versions, run source and installed-package browser checks, and optionally publish the exact verified tarball to the public npm registry. Publication is explicit; failures stop without rollback or automatic retry, and Git commits/tags/push remain manual.
 - Align region-layout terminology and examples across the user/reference documents; document first interactive npm publication, 2FA prerequisites and the subsequent trusted-publisher workflow, including the prohibition on republishing an existing version.
 - Expand selected-node layout from direct neighbors to complete active in-scope connected components, retaining Shift+L. Add a separate Matching tags layout using the original selected-tag union without transitive tag expansion, including disconnected matches and excluding untagged seeds. Show target counts in Arrange/context menus; preserve outside geometry, exact Undo and final reviewed submission.

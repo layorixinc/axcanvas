@@ -18,12 +18,12 @@ try {
   for (const file of info.files) assert.ok(!/^(?:src\/|tests\/|scripts\/|\.axcanvas\/|artifacts\/|test-results\/)|\.(?:ts|sqlite|pem|key|map)$/.test(file.path), `Unexpected publication file: ${file.path}`);
   const consumer = join(temp, 'consumer');
   await exec(process.execPath, [npm, 'install', '--prefix', consumer, '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', tarball], { cwd: temp });
-  const version = await exec(process.execPath, [npm, 'exec', '--prefix', consumer, '--offline', '--', 'axcanvas', '--version'], { cwd: temp });
-  const expected = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
-  assert.equal(version.stdout.trim(), expected);
+  const metadata = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const version = await exec(process.execPath, [npm, 'exec', '--offline', '--package', metadata.name, '--', 'axcanvas', '--version'], { cwd: consumer });
+  assert.equal(version.stdout.trim(), metadata.version);
   for (const dev of ['typescript', 'puppeteer', 'elkjs']) await assert.rejects(access(join(consumer, 'node_modules', dev)));
   const work = join(temp, 'empty-workdir'); await mkdir(work);
-  const result = await verifyDistribution(process.execPath, [join(consumer, 'node_modules/axcanvas/dist/src/cli.js')], work, { browser: values.browser });
+  const result = await verifyDistribution(process.execPath, [join(consumer, 'node_modules', metadata.name, 'dist/src/cli.js')], work, { browser: values.browser });
   await mkdir(join(root, 'artifacts'), { recursive: true }); await copyFile(tarball, join(root, 'artifacts', info.filename));
   console.log(JSON.stringify({ tarball: info.filename, files: info.files.length, packedBytes: info.size, installedBin: 'npm exec passed', ...result }, null, 2));
 } finally { await rm(temp, { recursive: true, force: true }); }

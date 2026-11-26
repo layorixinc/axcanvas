@@ -29,13 +29,13 @@ This is an earlier example screenshot, not a complete picture of the current too
 Requires **Node.js >=24.16** and npm, but no Git, compiler or checkout. Once a release is published:
 
 ```sh
-npx axcanvas@latest
+npx @layorixinc/axcanvas@latest
 # Or install once:
-npm install -g axcanvas
+npm install -g @layorixinc/axcanvas
 axcanvas
 ```
 
-Before the first registry publication, install the locally built tarball instead: `npm install -g ./axcanvas-0.1.0.tgz`. Package support does not mean the registry release already exists.
+The npm package is scoped; the executable is still `axcanvas`. Before the first registry publication, install the locally built tarball instead, for example `npm install -g ./artifacts/layorixinc-axcanvas-0.1.1.tgz` after `npm run test:package -- --browser`. Use the actual version's tarball. Package support does not mean the registry release already exists.
 
 ### Standalone executable
 

@@ -78,11 +78,13 @@ npm run release -- minor --publish
 
 `--publish` is a public external action and requires the intended npm account's ownership, verified email and interactive 2FA. This local npm-only path is independent of the five-platform GitHub release gate below. If using that combined CI publication path instead, prepare locally without `--publish`, commit the version files, and create the matching tag; do not publish the same version through both paths.
 
-Observed local verification: the actual `patch` command in an isolated source copy advanced 0.1.0 to 0.1.1, passed 85 tests and TypeScript checks, and installed/exercised axcanvas-0.1.1.tgz with real Chrome/ELK Worker layout, review/submission and both region commands. It completed in prepare-only mode without publication. The working repository version was not changed; registry publication and other platforms were not exercised.
+Historical verification before the scoped-name migration: the actual `patch` command in an isolated source copy advanced 0.1.0 to 0.1.1, passed 85 tests and TypeScript checks, and installed/exercised axcanvas-0.1.1.tgz with real Chrome/ELK Worker layout, review/submission and both region commands. It completed in prepare-only mode without publication. The working repository version was not changed; registry publication and other platforms were not exercised.
+
+Scoped-name verification: source checks passed 85 tests and TypeScript. The scoped tarball `layorixinc-axcanvas-0.1.1.tgz` installed into a clean consumer and its `axcanvas --version` ran through offline npm exec in that consumer's working directory. Real Chrome/ELK Worker layout, review/submission, connected-component and matching-tag scenarios passed. Publication to npm and hosted release jobs were not run; the existing local version 0.1.1 was preserved.
 
 ### First npm publication
 
-The package is axcanvas, unscoped/public. The bootstrap examples below assume version 0.1.0; substitute the actual package.json version, or use `npm run release -- current --publish` to resolve and verify it automatically. Registry lookup does not reserve a name or prove it can be registered. If npm rejects the name or another owner claims it, choose an owned scope/name and update package metadata, lockfile, examples and release commands before rebuilding; do not publish under an unrelated identity.
+The npm package is `@layorixinc/axcanvas`, public, while the executable remains `axcanvas`. npm rejected the unscoped name as too similar to `canvas`; do not retry publishing that name. The examples below use version 0.1.1; use `npm run release -- current --publish` to resolve and verify the actual package.json version automatically. The publishing npm account must own the layorixinc user scope or have publication rights in the layorixinc npm organization; the GitHub organization name alone grants no npm permissions.
 
 1. Create/sign in to the intended npm account, verify its email and enable account 2FA. Use interactive login rather than sharing a password, OTP or token in chat.
 2. From this repository, log in to the public registry and confirm the publishing identity:
@@ -102,14 +104,14 @@ The package is axcanvas, unscoped/public. The bootstrap examples below assume ve
 4. Review its contents, then publish that artifact once. The following publish command is a public external action, not a test; complete the npm 2FA prompt interactively:
 
    ```sh
-   npm publish ./artifacts/axcanvas-0.1.0.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org
+   npm publish ./artifacts/layorixinc-axcanvas-0.1.1.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org
    ```
 
 5. Check registry metadata and the installed command:
 
    ```sh
-   npm view axcanvas@0.1.0 version dist.integrity --registry=https://registry.npmjs.org
-   npx --registry=https://registry.npmjs.org axcanvas@0.1.0 --version
+   npm view @layorixinc/axcanvas@0.1.1 version dist.integrity --registry=https://registry.npmjs.org
+   npx --registry=https://registry.npmjs.org @layorixinc/axcanvas@0.1.1 --version
    ```
 
 The owner must perform/authorize the initial publication. Successful local installation does not prove npm ownership, login, email/2FA status or registry acceptance. These instructions use a manual first publication because the trusted-publisher form is configured in an existing package's settings. npm also supports staged publication, but this repository's workflow currently uses direct npm publish, not stage/approve.
@@ -119,7 +121,7 @@ The owner must perform/authorize the initial publication. Successful local insta
 After the first package exists:
 
 1. In GitHub repository Settings → Environments, create release and configure required reviewers.
-2. In npm package Settings → Trusted publishing, add GitHub Actions with these exact values:
+2. In npm package `@layorixinc/axcanvas` Settings → Trusted publishing, add GitHub Actions with these exact values:
 
    | Field | Value |
    | --- | --- |
@@ -130,14 +132,14 @@ After the first package exists:
    | Allowed actions | Enable direct npm publish; stage-only permission cannot run this workflow |
 
    Trusted publishing needs npm >=11.5.1 and Node >=22.14; the workflow pins npm 11.13.0 and Node 24.16. A new trusted publisher must successfully publish within two days or be recreated. Configure it near the first CI release. Do not store a long-lived NPM_TOKEN for this flow.
-3. Increase application version and lockfile to a **new unpublished version**, for example 0.1.1 after a manual 0.1.0 bootstrap. Review/commit the changes and create/push matching tag v0.1.1. The tag workflow builds five native targets and uploads artifacts only.
+3. Prepare a **new unpublished version**, for example `npm run release -- patch` to prepare 0.1.2 after publishing 0.1.1. Review/commit the changes and create/push matching tag v0.1.2. The tag workflow builds five native targets and uploads artifacts only.
 4. In GitHub Actions → Distribution release → Run workflow, select that matching tag and enable publish. Approve the release environment after all verification jobs pass. The job checks hashes, publishes the tested npm tarball without rebuilding it, then creates the public GitHub Release with binaries/checksums/notices.
 
-**Do not enable publish on v0.1.0 if 0.1.0 was already published manually.** npm never permits overwriting a published name/version, even after unpublish. A non-publishing tag run can still build its binaries; the current combined publication job is not a way to create a GitHub-only release for an already-published npm version.
+**Do not enable publish on v0.1.1 if 0.1.1 was already published manually for this scoped package.** npm never permits overwriting a published name/version, even after unpublish. A non-publishing tag run can still build its binaries; the current combined publication job is not a way to create a GitHub-only release for an already-published npm version.
 
 Retain corresponding application source tags and pinned compiler source references for rebuilding/relinking. If publication partially succeeds, inspect npm/GitHub state before retrying; neither success on one platform nor a workflow definition proves a complete release. No actual registry publication is performed by documentation checks.
 
-Official requirements: [public packages](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/), [2FA](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification/), [trusted publishers](https://docs.npmjs.com/trusted-publishers/) and [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
+Official requirements: [scoped public packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/), [2FA](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification/), [trusted publishers](https://docs.npmjs.com/trusted-publishers/), [npm version](https://docs.npmjs.com/cli/v11/commands/npm-version/) and [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
 
 ## Runtime licensing and relinking
 
