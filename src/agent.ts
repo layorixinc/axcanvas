@@ -120,6 +120,18 @@ export class AgentAPI {
       return errorResponse('INTERNAL_ERROR', 'The server could not complete this request', raw);
     }
   }
+  /** axbridge tool manifest: every registry tool as an HTTP function whose mapping reproduces the agent envelope. Executable regex keywords are omitted because this server validates every request itself. */
+  axbridgeManifest(baseUrl: string) {
+    const reviewed = (value: unknown): unknown => Array.isArray(value) ? value.map(reviewed)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => !['pattern', 'patternProperties', 'format', '$schema'].includes(key)).map(([key, child]) => [key, reviewed(child)])) : value;
+    const sessionId = { type: 'string', minLength: 1, maxLength: 128, description: 'Canvas session ID. session_list enumerates existing sessions; session_open creates one.' };
+    return { version: 1, endpoint: baseUrl + '/api', tools: Object.values(this.tools).map(t => ({
+      name: t.name, description: t.description, access: t.readOnly ? 'read' : 'write',
+      inputSchema: { type: 'object', additionalProperties: false, required: ['requestId', 'arguments', ...(t.sessionRequired ? ['sessionId'] : [])],
+        properties: { requestId: { type: 'string', minLength: 1, maxLength: 256, description: 'Unique per request. Replay a successful request only with its exact original body.' }, ...(t.sessionRequired ? { sessionId } : {}), arguments: reviewed(jsonSchema(t.input)) } },
+      http: { method: 'POST', path: '/agent/v1', pathParams: {}, query: {},
+        body: { requestId: { argument: 'requestId' }, ...(t.sessionRequired ? { sessionId: { argument: 'sessionId' } } : {}), arguments: { argument: 'arguments' }, tool: { literal: t.name }, actor: { literal: 'agent' } } } })) };
+  }
   openapi(baseUrl: string) {
     const variants = Object.values(this.tools).map(t => jsonSchema(requestSchema.extend({ tool: z.literal(t.name), arguments: t.input, sessionId: t.sessionRequired ? sessionIdSchema : sessionIdSchema.optional() })));
     const successes = Object.values(this.tools).map(t => jsonSchema(successSchema(t.output), 'output'));
@@ -222,7 +234,7 @@ HTTP failures return isError:true, content, error.code, fieldErrors, expectedSch
 - UNKNOWN_TOOL: call tools_list. Do not retry invalid input indefinitely.
 
 ## Security
-No authentication is provided. Anyone with network access and a sessionId can read/write. Use loopback or a trusted LAN, never public forwarding. Do not put keys/passwords in graphs. session_list enumerates every session on the server, so sessions are discoverable rather than secret. Passive artwork is not an agent command until submitted, and actor labels do not authenticate the sender.
+No authentication is provided. Anyone with network access and a sessionId can read/write. Use loopback or a trusted LAN, never public forwarding. Do not put keys/passwords in graphs. session_list enumerates every session on the server, so sessions are discoverable rather than secret. Gateways such as axbridge import GET /api/agent/v1/axbridge-manifest.json, which describes every tool here as an HTTP function with this envelope. Passive artwork is not an agent command until submitted, and actor labels do not authenticate the sender.
 
 ## Tools
 ${this.descriptors().map(t => `- ${t.name}: ${t.description}`).join('\n')}
