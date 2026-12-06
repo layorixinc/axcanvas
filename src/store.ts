@@ -93,6 +93,11 @@ export class GraphStore {
     for (const id of changed) this.onChange?.(id);
     return result;
   }
+  /** Global session directory, newest change first, bounded. Sessions are discoverable, not secret (see AGENTS.md). */
+  listSessions(limit = 500): Array<{ sessionId: string; title: string; revision: number; updatedAt: string }> {
+    return (this.db.prepare('SELECT session_id,title,revision,updated_at FROM graphs ORDER BY updated_at DESC, session_id ASC LIMIT ?').all(limit) as Array<{ session_id: string; title: string; revision: number; updated_at: string }>)
+      .map(row => ({ sessionId: row.session_id, title: row.title, revision: row.revision, updatedAt: row.updated_at }));
+  }
   open(sessionId: string, title: string): Graph {
     openSchema.parse({ sessionId, title });
     const existing = this.db.prepare('SELECT graph_id FROM graphs WHERE session_id=?').get(sessionId) as { graph_id: string } | undefined;

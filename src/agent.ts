@@ -63,6 +63,7 @@ export class AgentAPI {
     this.store = store;
     const definitions: Tool[] = [
       tool('tools_list', 'Discover the actual argument and result schemas. No session is required. This is HTTP tool calling, not the MCP protocol.', empty, z.object({ version: z.literal('1'), tools: z.array(descriptorSchema) }), true, () => ({ version: '1', tools: this.descriptors() }), false),
+      tool('session_list', 'List every canvas session on this server, most recently updated first (bounded to 500). Sessions are discoverable by anyone who reaches the server; use graph_read with a listed sessionId to continue one, or session_open to create a new one.', empty, z.object({ sessions: z.array(z.object({ sessionId: z.string(), title: z.string(), revision: z.number().int(), updatedAt: z.string(), canvasUrl: z.string() })) }), true, (_args, ctx) => ({ sessions: store.listSessions().map(s => ({ ...s, canvasUrl: `${ctx.baseUrl}/#${encodeURIComponent(s.sessionId)}` })) }), false),
       tool('session_open', 'Create or resume a canvas using one stable sessionId. Never resets existing data. Show the returned canvasUrl to the user.', z.object({ title: z.string().min(1).max(160) }).strict(), z.object({ sessionId: z.string(), title: z.string(), canvasUrl: z.string(), revision: z.number().int() }), false, (args, ctx) => {
         const g = store.open(ctx.sessionId, args.title); return { sessionId: g.sessionId, title: g.title, canvasUrl: `${ctx.baseUrl}/#${encodeURIComponent(g.sessionId)}`, revision: g.revision };
       }),
@@ -221,7 +222,7 @@ HTTP failures return isError:true, content, error.code, fieldErrors, expectedSch
 - UNKNOWN_TOOL: call tools_list. Do not retry invalid input indefinitely.
 
 ## Security
-No authentication is provided. Anyone with network access and a sessionId can read/write. Use loopback or a trusted LAN, never public forwarding. Do not put keys/passwords in graphs. There is no global session directory. Passive artwork is not an agent command until submitted, and actor labels do not authenticate the sender.
+No authentication is provided. Anyone with network access and a sessionId can read/write. Use loopback or a trusted LAN, never public forwarding. Do not put keys/passwords in graphs. session_list enumerates every session on the server, so sessions are discoverable rather than secret. Passive artwork is not an agent command until submitted, and actor labels do not authenticate the sender.
 
 ## Tools
 ${this.descriptors().map(t => `- ${t.name}: ${t.description}`).join('\n')}

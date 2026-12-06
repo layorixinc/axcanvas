@@ -146,7 +146,7 @@ Open http://127.0.0.1:43821/#demo-session. This agent-side commit publishes imme
 
 | Tool group | Tools |
 | --- | --- |
-| Discovery / session | `tools_list`, `session_open` |
+| Discovery / session | `tools_list`, `session_list`, `session_open` |
 | Canonical graph | `graph_read`, `graph_commit`, `graph_edit`, `graph_layout`, `graph_history` |
 | Human draft | `draft_open`, `draft_read`, `draft_change`, `draft_step`, `draft_rebase`, `draft_review`, `draft_submit`, `draft_discard` |
 | Feedback | `feedback_submit`, `feedback_read`, `feedback_ack` |

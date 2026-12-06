@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `session_list`: a read-only, session-free tool returning every session (sessionId, title, revision, updatedAt, canvasUrl), most recently updated first, bounded to 500. This replaces the former "no global session directory" rule: sessions are discoverable by anyone who reaches the server, so the reviewed axbridge integration is what gates who reaches it.
 - Rename the npm package to `@layorixinc/axcanvas` after npm rejected the unscoped name as too similar to `canvas`. Keep the `axcanvas` executable; migrate lockfile identity, installed-consumer paths, release tarball selection and installation/publication instructions.
 - Add `npm run release -- patch|minor|major|current [--publish]` to update package/lockfile versions, run source and installed-package browser checks, and optionally publish the exact verified tarball to the public npm registry. Publication is explicit; failures stop without rollback or automatic retry, and Git commits/tags/push remain manual.
 - Align region-layout terminology and examples across the user/reference documents; document first interactive npm publication, 2FA prerequisites and the subsequent trusted-publisher workflow, including the prohibition on republishing an existing version.
