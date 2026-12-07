@@ -37,3 +37,15 @@ test('the axbridge manifest describes every registry tool as an HTTP function wh
     assert.equal(called.status, 200);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the manifest endpoint stays on the fetched local host even when a public URL is configured', async () => {
+  const app = await startServer({ port: 0, dbPath: ':memory:', publicUrl: 'https://axcanvas.example' });
+  try {
+    const response = await fetch(`${app.url}/api/agent/v1/axbridge-manifest.json`);
+    const body = await response.json() as { endpoint: string };
+    assert.equal(response.status, 200);
+    assert.equal(body.endpoint, `${app.url}/api`);
+    const guide = await (await fetch(`${app.url}/agents.md`)).text();
+    assert.ok(guide.includes('https://axcanvas.example'));
+  } finally { await app.close(); }
+});

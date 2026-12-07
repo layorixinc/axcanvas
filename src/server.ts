@@ -70,7 +70,8 @@ export async function startServer(options: ServerOptions = {}) {
       if (req.method === 'GET' && url.pathname === '/health') { json(res, 200, { service: 'axcanvas', status: 'pass', apiVersion: '1' }); return; }
       if (req.method === 'GET' && url.pathname === '/agents.md') { res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(api.guide(baseUrl)); return; }
       if (req.method === 'GET' && url.pathname === '/openapi.json') { json(res, 200, api.openapi(baseUrl)); return; }
-      if (req.method === 'GET' && url.pathname === '/api/agent/v1/axbridge-manifest.json') { json(res, 200, api.axbridgeManifest(baseUrl)); return; }
+      // The axbridge connector runs beside this server and must reach it on the loopback/LAN host it fetched from, never the public URL that only exists behind the bridge.
+      if (req.method === 'GET' && url.pathname === '/api/agent/v1/axbridge-manifest.json') { json(res, 200, api.axbridgeManifest(`http://${host}`)); return; }
       if (req.method === 'GET' && (url.pathname === '/api/submissions/wait' || url.pathname === '/api/submissions/status')) {
         const sessionId = sessionIdSchema.parse(url.searchParams.get('sessionId'));
         store.readSession(sessionId);
