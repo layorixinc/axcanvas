@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A published canvas (`AXCANVAS_PUBLIC_URL` set) now opens from a link on another site, such as "Open in a new tab" in a chat app view: a cross-site top-level GET navigation of `/` is admitted. Assets, other paths, fetches and API calls stay same-origin, and local-only servers keep refusing every cross-site request.
 - Auto layout no longer fails when the layout Worker cannot start (a blocked worker script, a stricter embedding policy or a wrapped `Worker`): it retries once in the page with the unmodified ELKjs bundled build at `/vendor/elk.bundled.js`, loaded only on that failure, and says so in the result notice. The Worker stays the first choice; cancel and the 30-second limit still apply, but a large in-page layout can keep the page busy until it finishes.
 - `AXCANVAS_FRAME_ANCESTORS` (space-separated https origins) lets approved embedders — such as a chat host's MCP Apps sandbox through axbridge — frame the canvas document; only the framed document navigation is admitted cross-site, assets and API calls stay same-origin. Default remains `frame-ancestors 'none'`.
 - The axbridge manifest keeps its `endpoint` on the host the connector fetched it from (loopback/LAN) even when `AXCANVAS_PUBLIC_URL` is set; the public URL only applies to agent-facing links.

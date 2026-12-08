@@ -31,3 +31,19 @@ test('without frame ancestors the canvas refuses framing; with approved ancestor
   } finally { await open.close(); }
   await assert.rejects(startServer({ port: 0, dbPath: ':memory:', frameAncestors: ['http://insecure.example'] }), /https origins/);
 });
+
+const linked = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' };
+
+test('a published canvas opens from a link on another site (top-level page load only); local servers and everything else stay same-origin', async () => {
+  const local = await startServer({ port: 0, dbPath: ':memory:' });
+  try { assert.equal((await call(local.url, '/', linked)).status, 403); } finally { await local.close(); }
+  const published = await startServer({ port: 0, dbPath: ':memory:', publicUrl: 'https://canvas.example.test' });
+  try {
+    assert.equal((await call(published.url, '/', linked)).status, 200);
+    assert.equal((await call(published.url, '/', linked, 'POST', '{}')).status, 403);
+    assert.equal((await call(published.url, '/app.js', linked)).status, 403);
+    assert.equal((await call(published.url, '/api/agent/v1', linked)).status, 403);
+    assert.equal((await call(published.url, '/', { ...linked, 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors' })).status, 403);
+    assert.equal((await call(published.url, '/', { ...linked, 'sec-fetch-dest': 'iframe' })).status, 403, 'framing stays governed by frame ancestors');
+  } finally { await published.close(); }
+});

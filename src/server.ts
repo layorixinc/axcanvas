@@ -62,9 +62,11 @@ export async function startServer(options: ServerOptions = {}) {
     try {
       const host = req.headers.host?.toLowerCase() ?? '';
       const origin = req.headers.origin;
-      // A cross-site request is admitted only when it is the document itself being framed by an approved ancestor; assets, fetches and API calls remain same-origin.
+      // A cross-site request is admitted only for the page document itself: framed by an approved ancestor, or (published canvases) opened as a top-level page from a link on another site.
+      // Assets, fetches and API calls remain same-origin; the page's own requests that follow are same-origin.
       const framedDocument = frameAncestors.length > 0 && req.method === 'GET' && req.headers['sec-fetch-dest'] === 'iframe' && req.headers['sec-fetch-mode'] === 'navigate';
-      if (!allowedHosts.has(host) || (origin !== undefined && origin !== `http://${host}` && origin !== publicUrl?.origin) || (req.headers['sec-fetch-site'] === 'cross-site' && !framedDocument)) {
+      const linkedPage = publicUrl !== undefined && req.method === 'GET' && req.headers['sec-fetch-dest'] === 'document' && req.headers['sec-fetch-mode'] === 'navigate' && (req.url ?? '').split('?')[0] === '/';
+      if (!allowedHosts.has(host) || (origin !== undefined && origin !== `http://${host}` && origin !== publicUrl?.origin) || (req.headers['sec-fetch-site'] === 'cross-site' && !framedDocument && !linkedPage)) {
         const error = errorResponse('FORBIDDEN', 'Use this LAN server host and its same-origin page'); json(res, error.status, error.body); return;
       }
       const baseUrl = publicUrl?.origin ?? `http://${host}`;
