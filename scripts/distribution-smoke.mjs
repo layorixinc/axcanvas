@@ -3,7 +3,7 @@ import { request as httpRequest } from 'node:http';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { once } from 'node:events';
-import { access, writeFile, mkdir } from 'node:fs/promises';
+import { access, writeFile, mkdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assets } from '../src/assets.ts';
 
@@ -51,7 +51,7 @@ export async function verifyDistribution(command, prefix, cwd, { browser = false
   const sessionId = 'distribution-' + crypto.randomUUID();
   let graph;
   try {
-    assert.equal(app.host, '127.0.0.1'); assert.equal(app.db, join(cwd, '.axcanvas', 'graph.sqlite'));
+    assert.equal(app.host, '127.0.0.1'); assert.equal(app.db, join(await realpath(cwd), '.axcanvas', 'graph.sqlite')); // the server resolves its working directory (macOS /var -> /private/var)
     await access(app.db); await assert.rejects(access(join(cwd, 'unexpected.sqlite')));
     const endpoint = tool => app.url + tool;
     for (const [route, [content, mime]] of Object.entries(assets)) {
