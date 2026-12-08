@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import puppeteer from 'puppeteer';
 import { startServer } from '../src/server.ts';
 import { verifyLayoutWorkflow } from '../tests/layout.browser.mjs';
+import { verifyLayoutWithoutWorker } from '../tests/layout-fallback.browser.mjs';
 import { verifyCanvasSelection } from '../tests/canvas.browser.mjs';
 import { verifyConnectionFocus } from '../tests/focus.browser.mjs';
 import { verifyMiddleButtonPan } from '../tests/canvas-pan.browser.mjs';
@@ -57,7 +58,8 @@ try {
   assert.deepEqual(pageErrors, [], 'Browser must not emit uncaught JavaScript errors');
   await mkdir(resultsDir, { recursive: true });
   await page.screenshot({ path: join(resultsDir, 'browser.png'), fullPage: true });
-  console.log(JSON.stringify({ tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
+  const layoutFallback = await verifyLayoutWithoutWorker(browser, app.url);
+  console.log(JSON.stringify({ layoutFallback, tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
 } catch (error) {
   console.error(error.stack ?? error);
   if (page && !page.isClosed()) {

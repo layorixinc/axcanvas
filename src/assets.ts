@@ -10,6 +10,8 @@ const files: Record<string, [URL | string, string]> = {
   '/style.css': [new URL('../public/style.css', import.meta.url), 'text/css; charset=utf-8'],
   '/vendor/elk-api.js': [require.resolve('elkjs/lib/elk-api.js'), javascript],
   '/vendor/elk-worker.js': [require.resolve('elkjs/lib/elk-worker.min.js'), javascript],
+  // In-page fallback, loaded only when the layout Worker cannot start.
+  '/vendor/elk.bundled.js': [require.resolve('elkjs/lib/elk.bundled.js'), javascript],
   '/third-party-notices.txt': [new URL('../THIRD-PARTY-NOTICES.txt', import.meta.url), plain],
   '/licenses/elkjs.txt': [new URL('../licenses/ELKjs-LICENSE.txt', import.meta.url), plain],
   '/licenses/axcanvas.txt': [new URL('../LICENSE', import.meta.url), plain],

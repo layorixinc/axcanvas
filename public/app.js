@@ -671,7 +671,7 @@ function layoutControls() {
 }
 function cancelLayout(reason = '') {
   if (!layoutJob || layoutSaving) return;
-  const job = layoutJob; layoutJob = null; job.reject(new Error('Layout cancelled')); job.elk?.terminateWorker(); clearTimeout(job.timer);
+  const job = layoutJob; layoutJob = null; job.reject(new Error('Layout cancelled')); stopElk(job); clearTimeout(job.timer);
   draw(); layoutControls(); if (reason) notice(reason);
 }
 async function runLayout(mode = 'scope') {
@@ -691,29 +691,61 @@ async function runLayout(mode = 'scope') {
     if (!measure || typeof window.ELK !== 'function') throw new Error('The layout engine or font measurement is unavailable.');
     measure.font = `13px ${getComputedStyle(document.body).fontFamily}`;
     const labels = Object.fromEntries(flowView(inputGraph, inputFlowId).edges.map(e => { const text = shortRelation(e.relation); return [e.id, { text, width: Math.ceil(measure.measureText(text).width) + 20, height: 28 }]; }));
-    job.elk = new window.ELK({
-      workerUrl: '/vendor/elk-worker.js', algorithms: ['layered'],
-      workerFactory: url => {
-        const worker = new Worker(url);
-        worker.addEventListener('error', event => job.reject(new Error(event.message || 'Could not load the layout Worker.')));
-        worker.addEventListener('messageerror', () => job.reject(new Error('Could not read the layout Worker response.')));
-        return worker;
-      }
-    });
-    const output = await Promise.race([job.elk.layout(buildLayoutGraph(inputGraph, job.direction, labels, inputFlowId)), cancelled.promise]);
+    const input = buildLayoutGraph(inputGraph, job.direction, labels, inputFlowId);
+    const workerFailed = Promise.withResolvers(); workerFailed.promise.catch(() => {}); // observed only while racing the Worker
+    let output;
+    try {
+      job.elk = new window.ELK({
+        workerUrl: '/vendor/elk-worker.js', algorithms: ['layered'],
+        workerFactory: url => {
+          const worker = new Worker(url);
+          worker.addEventListener('error', event => { event.preventDefault(); workerFailed.reject(new Error(event.message || 'Could not load the layout Worker.')); });
+          worker.addEventListener('messageerror', () => workerFailed.reject(new Error('Could not read the layout Worker response.')));
+          return worker;
+        }
+      });
+      output = await Promise.race([job.elk.layout(input), workerFailed.promise, cancelled.promise]);
+    } catch (error) {
+      if (layoutJob !== job || error?.message === 'Layout cancelled' || !workerUnavailable(error)) throw error;
+      // The Worker could not start (blocked script, CSP, wrapped Worker): compute the same layout in the page instead.
+      stopElk(job); job.inPage = true;
+      const InPageELK = await Promise.race([inPageElk(), cancelled.promise]);
+      if (layoutJob !== job) return;
+      job.elk = new InPageELK({ algorithms: ['layered'] });
+      output = await Promise.race([job.elk.layout(input), cancelled.promise]);
+    }
     if (layoutJob !== job) return;
     if (!layoutMatches(job)) throw new Error('The draft or selected flow changed. Calculate a fresh layout.');
     const computed = extractLayout(output, job.direction, inputGraph, inputFlowId);
     const patch = region ? placeRegion(job.snapshot, job.flowId, region, computed, job.direction) : null;
     const cameraBefore = { ...camera };
-    clearTimeout(job.timer); job.elk.terminateWorker(); job.elk = null;
+    clearTimeout(job.timer); stopElk(job);
     layoutJob = null; saving = true; layoutSaving = true; layoutControls();
     await changeDraft(patch ? { type: 'layout_region', nodeIds: region.nodeIds, ...patch, flowId: job.flowId } : { type: 'layout', ...computed, flowId: job.flowId });
     layoutUndo = { sessionId: job.sessionId, draftId: job.draftId, flowId: job.flowId, version: draft.version, cameraBefore };
     if (patch) fitRegion(patch); else fit();
-    notice(patch ? `${job.mode === 'tags' ? 'Matching tags' : 'Connected component'} layout saved to draft (${region.nodeIds.length} nodes).` : 'Auto layout saved to draft.');
+    const where = job.inPage ? ' Computed in the page because the layout Worker is unavailable.' : '';
+    notice((patch ? `${job.mode === 'tags' ? 'Matching tags' : 'Connected component'} layout saved to draft (${region.nodeIds.length} nodes).` : 'Auto layout saved to draft.') + where);
   } catch (error) { if (saving || layoutJob === job) notice(`Could not ${saving ? 'save' : 'compute'} layout: ${error.message}`); }
-  finally { clearTimeout(job.timer); job.elk?.terminateWorker(); if (layoutJob === job) layoutJob = null; if (saving) layoutSaving = false; layoutControls(); if (saving) draw(); }
+  finally { clearTimeout(job.timer); stopElk(job); if (layoutJob === job) layoutJob = null; if (saving) layoutSaving = false; layoutControls(); if (saving) draw(); }
+}
+/** A Worker failure (load, CSP, constructor), as opposed to a layout or cancellation error. */
+function workerUnavailable(error) { return error instanceof Error && /layout Worker|Worker|SecurityError/i.test(error.name + ' ' + error.message); }
+function stopElk(job) {
+  try { job.elk?.terminateWorker(); } catch { /* the in-page engine has no Worker to terminate */ }
+  job.elk = null;
+}
+let inPageElkLoad = null;
+/** Loads the unmodified ELKjs bundled build once (same-origin, script-src 'self') without replacing the Worker API on window.ELK. */
+function inPageElk() {
+  inPageElkLoad ??= new Promise((resolve, reject) => {
+    const previous = window.ELK, script = document.createElement('script');
+    script.src = '/vendor/elk.bundled.js';
+    script.onload = () => { const bundled = window.ELK; window.ELK = previous; typeof bundled === 'function' ? resolve(bundled) : reject(new Error('The in-page layout engine is unavailable.')); };
+    script.onerror = () => { inPageElkLoad = null; reject(new Error('Could not load the in-page layout engine.')); };
+    document.head.append(script);
+  });
+  return inPageElkLoad;
 }
 async function undoLayout() {
   if (!layoutUndo || layoutLocked() || hasDraft()) return;

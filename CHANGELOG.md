@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Auto layout no longer fails when the layout Worker cannot start (a blocked worker script, a stricter embedding policy or a wrapped `Worker`): it retries once in the page with the unmodified ELKjs bundled build at `/vendor/elk.bundled.js`, loaded only on that failure, and says so in the result notice. The Worker stays the first choice; cancel and the 30-second limit still apply, but a large in-page layout can keep the page busy until it finishes.
 - `AXCANVAS_FRAME_ANCESTORS` (space-separated https origins) lets approved embedders — such as a chat host's MCP Apps sandbox through axbridge — frame the canvas document; only the framed document navigation is admitted cross-site, assets and API calls stay same-origin. Default remains `frame-ancestors 'none'`.
 - The axbridge manifest keeps its `endpoint` on the host the connector fetched it from (loopback/LAN) even when `AXCANVAS_PUBLIC_URL` is set; the public URL only applies to agent-facing links.
 - Serve an axbridge tool manifest at `GET /api/agent/v1/axbridge-manifest.json`: every registry tool as an HTTP function with the agent envelope mapping, so axbridge (or any compatible gateway) imports the tools without application-specific adapter code.
