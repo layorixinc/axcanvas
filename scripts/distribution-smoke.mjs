@@ -9,6 +9,8 @@ import { assets } from '../src/assets.ts';
 
 import { runDistributionBrowser } from './distribution-browser.mjs';
 const exec = promisify(execFile);
+/** The same file, whatever spelling the server reports (macOS /var -> /private/var, Windows 8.3 short names). */
+async function sameFile(actual, expected) { assert.equal(await realpath(actual), await realpath(expected)); }
 export async function verifyDistribution(command, prefix, cwd, { browser = false, standalone = false } = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('AXCANVAS_')));
   const run = args => exec(command, [...prefix, ...args], { cwd, env, timeout: 20000, maxBuffer: 16 * 1024 * 1024 });
@@ -51,8 +53,8 @@ export async function verifyDistribution(command, prefix, cwd, { browser = false
   const sessionId = 'distribution-' + crypto.randomUUID();
   let graph;
   try {
-    assert.equal(app.host, '127.0.0.1'); assert.equal(app.db, join(await realpath(cwd), '.axcanvas', 'graph.sqlite')); // the server resolves its working directory (macOS /var -> /private/var)
-    await access(app.db); await assert.rejects(access(join(cwd, 'unexpected.sqlite')));
+    assert.equal(app.host, '127.0.0.1'); await access(app.db); await sameFile(app.db, join(cwd, '.axcanvas', 'graph.sqlite'));
+    await assert.rejects(access(join(cwd, 'unexpected.sqlite')));
     const endpoint = tool => app.url + tool;
     for (const [route, [content, mime]] of Object.entries(assets)) {
       const response = await fetch(endpoint(route)); assert.equal(response.status, 200, route);
@@ -99,7 +101,7 @@ export async function verifyDistribution(command, prefix, cwd, { browser = false
     assert.deepEqual(await call('graph_read'), graph);
     await app.stop();
     app = await start(['--host', '127.0.0.1', '--db', 'custom.sqlite'], { AXCANVAS_DB: 'wrong.sqlite', AXCANVAS_HOST: '0.0.0.0' }); processes.push(app);
-    assert.equal(app.host, '127.0.0.1'); assert.equal(app.db, join(cwd, 'custom.sqlite')); await access(app.db); await assert.rejects(access(join(cwd, 'wrong.sqlite')));
+    assert.equal(app.host, '127.0.0.1'); await access(app.db); await sameFile(app.db, join(cwd, 'custom.sqlite')); await assert.rejects(access(join(cwd, 'wrong.sqlite')));
     return { version, assets: Object.keys(assets).length, api: 'draft/layout/review/watch/security passed', restart: 'data preserved', browser: browserCases ?? 'not requested', shutdown: process.platform === 'win32' ? 'forced Windows process termination' : 'graceful SIGTERM' };
   } finally {
     if (watcher && watcher.exitCode === null && watcher.signalCode === null) { const ended = once(watcher, 'exit'); watcher.kill(); await ended; }
