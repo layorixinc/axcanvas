@@ -142,7 +142,7 @@ After the first package exists:
 | Version | State | Evidence |
 | --- | --- | --- |
 | 0.1.1 | Published manually on 2026-11-26 (registry also lists `0.0.0-stage` from a staged attempt). No Git tag; the version bump was committed later with 0.2.0. | `npm view @layorixinc/axcanvas time` |
-| 0.2.0 | Prepared 2026-12-08 with `npm run release -- minor`: 90 source tests and TypeScript passed, and the installed tarball passed `npx`/API/browser consumer checks. Tag `v0.2.0` runs the five-platform verification. | Contains `session_list`, the axbridge tool manifest, opt-in frame ancestors, the in-page layout fallback and cross-site page loads for published canvases (see CHANGELOG). |
+| 0.2.0 | Prepared 2026-12-08 with `npm run release -- minor`: 90 source tests and TypeScript passed, and the installed tarball passed `npx`/API/browser consumer checks. Tag `v0.2.0` (`e3e7639`) passed the five-platform verification (Windows x64, Linux x64/arm64, macOS x64/arm64; run 48073196203) after two harness fixes: database paths are compared by resolved file identity (macOS `/var` symlink, Windows 8.3 names). | Contains `session_list`, the axbridge tool manifest, opt-in frame ancestors, the in-page layout fallback and cross-site page loads for published canvases (see CHANGELOG). |
 
 Publishing 0.2.0 uses the GitHub workflow above. It needs the `release` environment and the npm trusted publisher (`release.yml`, environment `release`, direct `npm publish` allowed) to exist first, and a run with publish enabled on tag `v0.2.0`. Do not also publish 0.2.0 manually.
 
