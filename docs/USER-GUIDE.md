@@ -93,6 +93,8 @@ Selecting a result preserves zoom. An outside-scope result switches to Whole gra
 
 Computation completion saves one draft operation immediately: there is no Apply button. **Cancel layout** is available only while computing. After saving, **Undo layout** restores this tab's last layout; document Undo/Redo is durable and separate. A partial layout keeps outside nodes fixed and may move the complete target region away from occupied space.
 
+Layout normally runs in a background Worker. If the browser cannot start it (for example a stricter embedding policy or an extension that blocks workers), axcanvas computes the same layout in the page and says so in the result notice; a large graph may keep the page busy until it finishes.
+
 **Connected component** follows active connections in either direction until no more nodes are reachable, not just direct neighbors. Multiple selected nodes contribute all of their components. Scope membership still limits traversal.
 
 **Matching tags** uses the union of the selected nodes' original tags (Unicode/case normalized). A node with any matching tag is included even if disconnected. For selection `{backend}`, a match `{backend,database}` does **not** pull in `{database}` nodes. Multiple seeds use OR across their tags, not a requirement to have every tag. Untagged selected nodes are excluded; with no selected tags the command is disabled. Colors and START/END roles do not count as tags.

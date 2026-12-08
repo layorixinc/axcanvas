@@ -61,12 +61,12 @@ Design references: [HTTP architecture](docs/DESIGN.md), [user guide](docs/USER-G
 ## Distribution and publication
 
 - npm identity is **`@layorixinc/axcanvas`**; the executable is still **`axcanvas`**.
-- The working package version observed at handoff is **0.1.1**. This does not prove it was published or that the version change was committed.
+- Published on npm: **0.1.1** (manual, 2026-11-26; `0.0.0-stage` also listed). Prepared and tagged: **0.2.0** (2026-12-08), published only through the GitHub release workflow; check `npm view @layorixinc/axcanvas versions` for the current registry state.
 - npm rejected the old unscoped name `axcanvas` as too similar to `canvas`. This was an actual user-reported 403, not a transient error to retry.
 - Scoped-name migration covered package/lockfile identity, installed-consumer paths, CI tarball selection and installation/publication instructions.
-- The tested scoped tarball is `artifacts/layorixinc-axcanvas-0.1.1.tgz`. Older unscoped tarballs also exist locally; do not publish them or infer that they match current source.
+- The tested scoped tarball for 0.2.0 is `artifacts/layorixinc-axcanvas-0.2.0.tgz`. Older tarballs also exist locally; do not publish them or infer that they match current source.
 - Node package consumers require Node.js >=24.16. The native build pins Bun 1.4.2; preserve its bundled licensing and relinking notices. Foreign-platform execution and hosted workflow success are not established by a local Windows run.
-- Actual scoped npm publication has **not been confirmed in this session**. Inspect registry state before attempting a release; local files and an earlier failed publish are not registry evidence.
+- See the release record in [DISTRIBUTION.md](docs/DISTRIBUTION.md#release-record). Inspect registry state before attempting a release; local files are not registry evidence.
 
 Maintainer commands, run only for the requested release task:
 

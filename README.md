@@ -35,7 +35,7 @@ npm install -g @layorixinc/axcanvas
 axcanvas
 ```
 
-The npm package is scoped; the executable is still `axcanvas`. Before the first registry publication, install the locally built tarball instead, for example `npm install -g ./artifacts/layorixinc-axcanvas-0.1.1.tgz` after `npm run test:package -- --browser`. Use the actual version's tarball. Package support does not mean the registry release already exists.
+The npm package is scoped; the executable is still `axcanvas`. Released versions and their changes are listed in [CHANGELOG.md](CHANGELOG.md). To try an unreleased build, install the locally built tarball instead, for example `npm install -g ./artifacts/layorixinc-axcanvas-<version>.tgz` after `npm run test:package -- --browser`.
 
 ### Standalone executable
 
@@ -101,10 +101,11 @@ Use the server computer's LAN IPv4 address on port 43821. Restrict firewall acce
 | `AXCANVAS_HOST` | `127.0.0.1` | Supported binds: loopback or explicit `0.0.0.0` |
 | `AXCANVAS_PORT` | `43821` | Listener port |
 | `AXCANVAS_DB` | `.axcanvas/graph.sqlite` | Database path, relative to the server working directory unless absolute |
-| `AXCANVAS_PUBLIC_URL` | Accepted request origin | Origin used in returned links; no credentials, path, query or fragment |
+| `AXCANVAS_PUBLIC_URL` | Accepted request origin | Origin used in returned links; no credentials, path, query or fragment. When set, a link from another site may also open the page (`/`) as a top-level load |
 | `AXCANVAS_ALLOWED_HOSTS` | Local IPv4 addresses, loopback and localhost | Additional internal hostnames, comma-separated |
+| `AXCANVAS_FRAME_ANCESTORS` | none (`frame-ancestors 'none'`) | Space-separated https origins allowed to embed the canvas page, for example a chat app sandbox reached through axbridge |
 
-The server does not load `.env` automatically or terminate TLS itself. Set variables in the launching shell/process manager. Host/Origin checks, JSON validation, a 1 MiB request limit and CSP remain active; none is authentication.
+The server does not load `.env` automatically or terminate TLS itself. Set variables in the launching shell/process manager. Host/Origin checks, JSON validation, a 1 MiB request limit and CSP remain active; none is authentication. Requests from other sites are refused except the page document itself: framed by an origin in `AXCANVAS_FRAME_ANCESTORS`, or opened from a link when `AXCANVAS_PUBLIC_URL` is set. Scripts, assets, API calls and event streams always stay same-origin.
 
 ## HTTP API
 

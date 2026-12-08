@@ -2,12 +2,17 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-08
+
 - A published canvas (`AXCANVAS_PUBLIC_URL` set) now opens from a link on another site, such as "Open in a new tab" in a chat app view: a cross-site top-level GET navigation of `/` is admitted. Assets, other paths, fetches and API calls stay same-origin, and local-only servers keep refusing every cross-site request.
 - Auto layout no longer fails when the layout Worker cannot start (a blocked worker script, a stricter embedding policy or a wrapped `Worker`): it retries once in the page with the unmodified ELKjs bundled build at `/vendor/elk.bundled.js`, loaded only on that failure, and says so in the result notice. The Worker stays the first choice; cancel and the 30-second limit still apply, but a large in-page layout can keep the page busy until it finishes.
 - `AXCANVAS_FRAME_ANCESTORS` (space-separated https origins) lets approved embedders — such as a chat host's MCP Apps sandbox through axbridge — frame the canvas document; only the framed document navigation is admitted cross-site, assets and API calls stay same-origin. Default remains `frame-ancestors 'none'`.
 - The axbridge manifest keeps its `endpoint` on the host the connector fetched it from (loopback/LAN) even when `AXCANVAS_PUBLIC_URL` is set; the public URL only applies to agent-facing links.
 - Serve an axbridge tool manifest at `GET /api/agent/v1/axbridge-manifest.json`: every registry tool as an HTTP function with the agent envelope mapping, so axbridge (or any compatible gateway) imports the tools without application-specific adapter code.
 - Add `session_list`: a read-only, session-free tool returning every session (sessionId, title, revision, updatedAt, canvasUrl), most recently updated first, bounded to 500. This replaces the former "no global session directory" rule: sessions are discoverable by anyone who reaches the server, so the reviewed axbridge integration is what gates who reaches it.
+
+## 0.1.1 — 2026-11-26 (first npm publication)
+
 - Rename the npm package to `@layorixinc/axcanvas` after npm rejected the unscoped name as too similar to `canvas`. Keep the `axcanvas` executable; migrate lockfile identity, installed-consumer paths, release tarball selection and installation/publication instructions.
 - Add `npm run release -- patch|minor|major|current [--publish]` to update package/lockfile versions, run source and installed-package browser checks, and optionally publish the exact verified tarball to the public npm registry. Publication is explicit; failures stop without rollback or automatic retry, and Git commits/tags/push remain manual.
 - Align region-layout terminology and examples across the user/reference documents; document first interactive npm publication, 2FA prerequisites and the subsequent trusted-publisher workflow, including the prohibition on republishing an existing version.
