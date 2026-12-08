@@ -15,7 +15,7 @@ Usage: axcanvas [serve] [--host 127.0.0.1|0.0.0.0] [--port N] [--db PATH]
 Runs in the foreground. Ctrl+C stops the server. No browser or service is installed.
 Flags override AXCANVAS_HOST, AXCANVAS_PORT and AXCANVAS_DB.
 Default: 127.0.0.1:43821, database .axcanvas/graph.sqlite relative to your current directory.
-AXCANVAS_PUBLIC_URL and AXCANVAS_ALLOWED_HOSTS remain supported.
+AXCANVAS_PUBLIC_URL, AXCANVAS_ALLOWED_HOSTS and AXCANVAS_FRAME_ANCESTORS (space-separated https origins allowed to embed the canvas) remain supported.
 No authentication: use loopback or an explicitly trusted LAN only.
 Start watch only with user-approved native background execution; delivery is not acknowledgement.`;
 
@@ -40,7 +40,7 @@ async function main() {
   const path = values.db ?? process.env.AXCANVAS_DB ?? '.axcanvas/graph.sqlite';
   if (!path.trim()) throw new Error('--db / AXCANVAS_DB must not be empty');
   const dbPath = resolve(path);
-  const app = await startServer({ host, port: Number(portText), dbPath, publicUrl: process.env.AXCANVAS_PUBLIC_URL, allowedHosts: process.env.AXCANVAS_ALLOWED_HOSTS?.split(',').map(h => h.trim()).filter(Boolean) });
+  const app = await startServer({ host, port: Number(portText), dbPath, publicUrl: process.env.AXCANVAS_PUBLIC_URL, frameAncestors: process.env.AXCANVAS_FRAME_ANCESTORS?.split(/\s+/), allowedHosts: process.env.AXCANVAS_ALLOWED_HOSTS?.split(',').map(h => h.trim()).filter(Boolean) });
   const stop = () => { app.close().catch(error => { console.error(`axcanvas: ${error.message}`); process.exitCode = 1; }); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   console.log(`AXCANVAS_READY ${process.env.AXCANVAS_PUBLIC_URL ?? app.url} bind=${host} db=${dbPath}`);

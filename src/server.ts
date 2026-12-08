@@ -23,10 +23,15 @@ async function body(req: IncomingMessage): Promise<unknown> {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { throw new GraphError('INVALID_JSON', 'Send a valid JSON object, not shell-escaped fragments'); }
 }
-export interface ServerOptions { port?: number; dbPath?: string; host?: '0.0.0.0' | '127.0.0.1'; publicUrl?: string; allowedHosts?: string[] }
+export interface ServerOptions { port?: number; dbPath?: string; host?: '0.0.0.0' | '127.0.0.1'; publicUrl?: string; allowedHosts?: string[];
+  /** Origins allowed to embed the canvas document (CSP frame-ancestors), e.g. a chat host's MCP Apps sandbox. Default: none. Only the document navigation is admitted cross-site; assets and API calls stay same-origin. */
+  frameAncestors?: string[] }
 export async function startServer(options: ServerOptions = {}) {
   const store = new GraphStore(options.dbPath ?? resolve('.axcanvas/graph.sqlite'));
   const api = new AgentAPI(store);
+  const frameAncestors = (options.frameAncestors ?? []).map(value => value.trim()).filter(Boolean);
+  for (const ancestor of frameAncestors) if (!/^https:\/\/(\*\.)?[a-z0-9.-]+(:\d+)?$/i.test(ancestor)) throw new Error('frameAncestors entries must be https origins (optionally *.wildcard)');
+  const frameAncestorsDirective = frameAncestors.length ? frameAncestors.join(' ') : "'none'";
   const publicUrl = options.publicUrl ? new URL(options.publicUrl) : undefined;
   if (publicUrl && (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.username || publicUrl.password || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash)) { store.close(); throw new Error('AXCANVAS_PUBLIC_URL must be an HTTP(S) origin without path or credentials'); }
   const streams = new Map<ServerResponse, string>();
@@ -52,12 +57,14 @@ export async function startServer(options: ServerOptions = {}) {
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-ancestors " + frameAncestorsDirective + "; base-uri 'none'");
     let raw: unknown;
     try {
       const host = req.headers.host?.toLowerCase() ?? '';
       const origin = req.headers.origin;
-      if (!allowedHosts.has(host) || (origin !== undefined && origin !== `http://${host}` && origin !== publicUrl?.origin) || req.headers['sec-fetch-site'] === 'cross-site') {
+      // A cross-site request is admitted only when it is the document itself being framed by an approved ancestor; assets, fetches and API calls remain same-origin.
+      const framedDocument = frameAncestors.length > 0 && req.method === 'GET' && req.headers['sec-fetch-dest'] === 'iframe' && req.headers['sec-fetch-mode'] === 'navigate';
+      if (!allowedHosts.has(host) || (origin !== undefined && origin !== `http://${host}` && origin !== publicUrl?.origin) || (req.headers['sec-fetch-site'] === 'cross-site' && !framedDocument)) {
         const error = errorResponse('FORBIDDEN', 'Use this LAN server host and its same-origin page'); json(res, error.status, error.body); return;
       }
       const baseUrl = publicUrl?.origin ?? `http://${host}`;

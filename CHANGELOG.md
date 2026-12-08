@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `AXCANVAS_FRAME_ANCESTORS` (space-separated https origins) lets approved embedders — such as a chat host's MCP Apps sandbox through axbridge — frame the canvas document; only the framed document navigation is admitted cross-site, assets and API calls stay same-origin. Default remains `frame-ancestors 'none'`.
 - The axbridge manifest keeps its `endpoint` on the host the connector fetched it from (loopback/LAN) even when `AXCANVAS_PUBLIC_URL` is set; the public URL only applies to agent-facing links.
 - Serve an axbridge tool manifest at `GET /api/agent/v1/axbridge-manifest.json`: every registry tool as an HTTP function with the agent envelope mapping, so axbridge (or any compatible gateway) imports the tools without application-specific adapter code.
 - Add `session_list`: a read-only, session-free tool returning every session (sessionId, title, revision, updatedAt, canvasUrl), most recently updated first, bounded to 500. This replaces the former "no global session directory" rule: sessions are discoverable by anyone who reaches the server, so the reviewed axbridge integration is what gates who reaches it.
