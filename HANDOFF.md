@@ -102,6 +102,8 @@ Open proposals the user deferred, not started:
 
 Operational note observed on 2026-12-22: the user's own service ran from this checkout (`node src/cli.ts --host 0.0.0.0 --port 43821`). Assets are read once at startup, so a running server keeps serving the code it started with until restarted. Its data was intact; never restart it without the user's request.
 
+Git note: `8d4708a`, `0d161c4` and `29ffe9d` were created and pushed by a process outside the agent session. It committed the worktree while temporary splitting edits were in place. Those three commits contain `public/boot.js`, `public/editing/draft-sync.js` and their tests without the wiring, serve assets with `no-cache`, and fail `tests/architecture.test.ts`. `473e09a` (startup banner and `no-store`) and `262b552` (multi-tab draft sync) complete them. Skip the three when bisecting. Do not rewrite this published history.
+
 ## Verification already observed — historical, not rerun for this handoff
 
 - At the 2026-12-22 update: `npm run check` (102 tests, TypeScript, 29 browser-module syntax checks), `npm run build`, the full `npm run test:browser` suite and isolated live servers on temporary databases passed. One earlier session ran `npm run test:package -- --browser` after the modularization. Native binaries were not rebuilt.
