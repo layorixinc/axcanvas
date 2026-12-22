@@ -19,6 +19,7 @@ import { verifyCenterSelection } from '../tests/center-selection.browser.mjs';
 import { verifyGraphSearch } from '../tests/search.browser.mjs';
 import { verifyTagsAndNeighborhood } from '../tests/tags-neighborhood.browser.mjs';
 import { verifyNodeInstructions } from '../tests/node-instructions.browser.mjs';
+import { verifyStartupErrors } from '../tests/startup-errors.browser.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'axcanvas-browser-'));
 const resultsDir = resolve('test-results');
@@ -61,7 +62,8 @@ try {
   await mkdir(resultsDir, { recursive: true });
   await page.screenshot({ path: join(resultsDir, 'browser.png'), fullPage: true });
   const layoutFallback = await verifyLayoutWithoutWorker(browser, app.url);
-  console.log(JSON.stringify({ nodeInstructions, layoutFallback, tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
+  const startupErrors = await verifyStartupErrors(browser, app.url);
+  console.log(JSON.stringify({ startupErrors, nodeInstructions, layoutFallback, tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
 } catch (error) {
   console.error(error.stack ?? error);
   if (page && !page.isClosed()) {

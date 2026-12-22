@@ -132,6 +132,7 @@ A watcher returns once for a reviewed submission and does not mark it applied. W
 - On a canonical conflict, choose **Inspect latest / rebase**, inspect latest values and try **Merge nonconflicting changes**. If conflicts remain, explicitly choose draft or latest values for those conflicts. Review again before Submit. Rebase resets old-base Undo history so it cannot erase remote work.
 - Keep your canvas link. Draft checkpoints survive reload; incomplete form text and the in-page clipboard are not guaranteed to survive leaving the page. Different browser draft IDs can hold different unpublished work for the same session.
 - For backup, stop the service and copy the database with any WAL/SHM siblings, or use a SQLite-consistent backup. Restore only while stopped. See [security and data policy](../SECURITY.md).
+- If a red banner says **The canvas failed to start**, your saved data is unchanged; the page could not load its code (for example, right after the server was updated). Choose **Reload**, or reload without the cache with Ctrl+Shift+R (Cmd+Shift+R on macOS). A banner saying **The canvas hit an unexpected error** appears after a later failure; saved drafts are safe, and Reload restores a working page.
 
 ## Keyboard reference
 

@@ -74,7 +74,7 @@ export async function startServer(options: ServerOptions = {}) {
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (req.method === 'GET' && Object.hasOwn(assets, url.pathname)) {
         const [content, mime] = assets[url.pathname];
-        res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-cache' });
+        res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
         res.end(content); return;
       }
       if (req.method === 'GET' && url.pathname === '/health') { json(res, 200, { service: 'axcanvas', status: 'pass', apiVersion: '1' }); return; }

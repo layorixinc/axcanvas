@@ -110,9 +110,9 @@ test('browser core modules depend only on core and shared modules', () => {
   assert.deepEqual(violations, []);
 });
 
-test('only public/app.js runs code at load time; other browser modules register behavior in init functions', () => {
+test('only public/app.js and public/boot.js run code at load time; other browser modules register behavior in init functions', () => {
   const declaration = /^(\s|import|export|const|let|function|async function|class|[}\])]|$)/;
-  const violations = browserFiles.filter(file => file !== 'public/app.js')
+  const violations = browserFiles.filter(file => file !== 'public/app.js' && file !== 'public/boot.js')
     .flatMap(file => code(file).split('\n').flatMap((line, index) => declaration.test(line) ? [] : [`${file}:${index + 1}: ${line.slice(0, 80)}`]));
   assert.deepEqual(violations, []);
 });

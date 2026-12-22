@@ -91,7 +91,7 @@ Rules:
 
 ### Browser modules (`public/`)
 
-`public/app.js` is the only module with side effects at load time. Every other browser module declares constants and functions only; event listeners, observers and timers are registered inside exported `init*()` functions that `app.js` calls once.
+`public/app.js` is the only module with side effects at load time, apart from the classic script `public/boot.js` (see [Startup failures and asset caching](#startup-failures-and-asset-caching)). Every other browser module declares constants and functions only; event listeners, observers and timers are registered inside exported `init*()` functions that `app.js` calls once.
 
 | Folder / file | Responsibility | Exports |
 | --- | --- | --- |
@@ -116,7 +116,8 @@ Rules:
 | `search/search.js` | Graph search panel | `initGraphSearch` |
 | `search/navigation.js` | Navigating the canvas to a search result | `searchNavigationBlock`, `navigateSearchNode` |
 | `workspace/workspace.js` | Toolbox, Inspector tabs and status shell | `initWorkspace` |
-| `app.js` | Bootstrap: calls `init*()` in a fixed order, then loads the session | — |
+| `app.js` | Bootstrap: calls `init*()` in a fixed order, marks `<html data-app-ready="true">`, then loads the session | — |
+| `boot.js` | Classic (non-module) script that runs before `app.js` and shows uncaught failures on screen | — |
 
 Rules:
 
@@ -138,3 +139,41 @@ Rules:
 | `/third-party-notices.txt`, `/licenses/*.txt` | license files |
 
 `src/http/assets.ts` enumerates `public/` and `src/shared/` at development time. Release builds replace it with the exact embedded bytes, so a new browser module needs no manual registration.
+
+## Startup failures and asset caching (2026-12-22)
+
+### Planning
+
+- **Problem.** After an update, a browser ran a new `index.html` with an older `workspace.js`. `initWorkspace` threw `Cannot read properties of null (reading 'addEventListener')` before `refresh()`, so no session loaded. The canvas showed only "Waiting for the first graph", which looked like data loss although every session was intact. The error appeared only in the developer console.
+- **Causes.** Static assets were sent with `Cache-Control: no-cache` and no validator, so a browser could reuse an older module next to a newer page. The page also had no on-screen report for uncaught errors.
+- **Goals.** Never mix asset versions from the browser cache. Make every uncaught failure visible on the page, in plain words, with a recovery action, and without changing any data.
+- **Non-goals.** No offline mode or service worker. No remote error reporting. No change to draft, review or API behavior.
+- **Acceptance criteria.**
+  1. Every embedded asset (`/`, `/style.css`, browser and shared modules, `/vendor/*`, `/watch.mjs`, license files) is served with `Cache-Control: no-store`.
+  2. If a browser module fails to load or bootstrap throws, a `role="alert"` banner `#app-error` states that the canvas failed to start, quotes the error, says the data is safe, and offers Reload. No draft or graph request is made and stored data is unchanged.
+  3. An uncaught error or unhandled rejection after startup shows a dismissible banner saying the canvas hit an unexpected error and that saved drafts are safe.
+  4. A normal page load shows no banner. The existing browser suite still reports no page errors.
+  5. Application text is English; error messages are inserted as text, never HTML.
+
+### Assets
+
+No image assets. Banner copy (English, fixed):
+
+| Case | Text |
+| --- | --- |
+| Startup failure | The canvas failed to start: {message}. Your saved data is safe. Reload the page; if this persists, reload without the cache (Ctrl+Shift+R, or Cmd+Shift+R on macOS). |
+| Error after startup | The canvas hit an unexpected error: {message}. Saved drafts are safe. Reload if the canvas stops responding. |
+| Buttons | Reload · Dismiss (after startup only) |
+
+The banner sits fixed at the top with high-contrast error colors. Its styles are set from `boot.js` itself so that it renders even when `style.css` failed to load.
+
+### Design
+
+- **`index.html`** loads `<script src="/boot.js">` before `<script type="module" src="/app.js">`.
+- **`public/boot.js`** registers, at load time:
+  - `window` `error` in the capture phase, so failed `<script>`/`<link>` loads are also caught: `event.target` is the element, the message names its URL;
+  - `window` `unhandledrejection`.
+
+  Until `<html data-app-ready="true">` is set, any failure produces the startup banner; afterwards, the runtime banner. It never calls the API. This is the only browser script besides `app.js` that runs code at load time; `tests/architecture.test.ts` allows exactly these two.
+- **`public/app.js`** sets `document.documentElement.dataset.appReady = 'true'` after all `init*()` calls and before `refresh()`. Session loading failures keep using the existing notice path.
+- **`src/http/server.ts`** serves embedded assets with `Cache-Control: no-store`.

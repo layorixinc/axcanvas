@@ -50,4 +50,7 @@ state.graphSearch = initGraphSearch({ getState: () => ({ graph: state.graph, nod
 
 layoutControls();
 
+// public/boot.js reports failures before this point as a failed startup.
+document.documentElement.dataset.appReady = 'true';
+
 refresh().catch(e => notice(e.message));

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: after an update, a browser could combine the new page with older cached scripts. The canvas then stopped while starting and looked empty, although no data was lost. Page assets are now sent with `Cache-Control: no-store`. Any uncaught failure now shows a banner: a failed start says the data is safe and offers Reload; a later error offers Reload or Dismiss.
 - Per-node agent instructions:
   - Select one node to write an instruction for that node only; with nothing selected, the same field edits the general instruction. Several selected nodes cannot take an instruction. Text can no longer drift to another node when the selection changes.
   - The instructions moved from the Agent tab to the bottom of Properties (Inspector tabs: Properties, History). Instructed nodes show a badge on the canvas, minimap and submitted image.
