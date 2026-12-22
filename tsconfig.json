@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "public/layout.js"]
+  "include": ["src/**/*.ts", "src/shared/*.js", "tests/**/*.ts"]
 }

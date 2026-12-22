@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import puppeteer from 'puppeteer';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 import { verifyLayoutWorkflow } from '../tests/layout.browser.mjs';
 import { verifyLayoutWithoutWorker } from '../tests/layout-fallback.browser.mjs';
 import { verifyCanvasSelection } from '../tests/canvas.browser.mjs';
@@ -18,6 +18,7 @@ import { verifyCompactWorkspace } from '../tests/workspace.browser.mjs';
 import { verifyCenterSelection } from '../tests/center-selection.browser.mjs';
 import { verifyGraphSearch } from '../tests/search.browser.mjs';
 import { verifyTagsAndNeighborhood } from '../tests/tags-neighborhood.browser.mjs';
+import { verifyNodeInstructions } from '../tests/node-instructions.browser.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'axcanvas-browser-'));
 const resultsDir = resolve('test-results');
@@ -28,6 +29,7 @@ try {
   page = await browser.newPage();
   const pageErrors = [];
   page.on('pageerror', error => { pageErrors.push(error.message); console.error('BROWSER_ERROR', error.stack ?? error); });
+  const nodeInstructions = await verifyNodeInstructions(page, app.url);
   const tagsNeighborhood = await verifyTagsAndNeighborhood(page, app.url);
   await mkdir(resultsDir, { recursive: true });
   await page.screenshot({ path: join(resultsDir, 'tags-neighborhood.png'), fullPage: true });
@@ -59,7 +61,7 @@ try {
   await mkdir(resultsDir, { recursive: true });
   await page.screenshot({ path: join(resultsDir, 'browser.png'), fullPage: true });
   const layoutFallback = await verifyLayoutWithoutWorker(browser, app.url);
-  console.log(JSON.stringify({ layoutFallback, tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
+  console.log(JSON.stringify({ nodeInstructions, layoutFallback, tagsNeighborhood, search, centering, workspace, english, reviewed, flows, layout, selection, focus, pan, fit, minimap }, null, 2));
 } catch (error) {
   console.error(error.stack ?? error);
   if (page && !page.isClosed()) {

@@ -63,7 +63,8 @@ export async function verifyScopedFlows(page, baseUrl) {
   await page.mouse.move(point.x, point.y); await page.mouse.down(); await page.mouse.move(point.x + 25, point.y + 20, { steps: 5 }); await page.mouse.up();
   await page.waitForFunction(() => !document.getElementById('feedback-note').disabled);
   await page.select('#flow-selector', 'turn-1'); assert.equal(await page.$eval('#flow-selector', e => e.value), 'turn-2', 'Captured drawing must block a scope switch');
-  await showPanel(page, 'agent');
+  await page.focus('#tool-select'); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelectorAll('#nodes .selected').length === 0);
+  await showPanel(page);
   const note = 'Review the shared result in Turn 2, not Turn 1.';
   const noteSaved = page.waitForResponse(r => {
     if (!r.url().endsWith('/api/agent/v1') || r.request().method() !== 'POST') return false;

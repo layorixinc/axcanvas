@@ -6,8 +6,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { startServer } from '../src/server.ts';
-import { nodeSchema } from '../src/schema.ts';
+import { startServer } from '../src/http/index.ts';
+import { nodeSchema } from '../src/domain/index.ts';
 
 const replySchema = z.object({
   ok: z.boolean(), isError: z.boolean(),

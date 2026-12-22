@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 
 test('the axbridge manifest describes every registry tool as an HTTP function whose mapping reproduces the agent envelope', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'axcanvas-manifest-'));

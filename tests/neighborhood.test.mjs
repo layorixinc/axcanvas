@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { selectedRegion, placeRegion, mergeRegionGeometry } from '../public/regions.js';
-import { buildLayoutGraph, extractLayout } from '../public/layout.js';
+import { selectedRegion, placeRegion, mergeRegionGeometry } from '../src/shared/regions.js';
+import { buildLayoutGraph, extractLayout } from '../src/shared/layout.js';
 const ELK = createRequire(import.meta.url)('elkjs/lib/elk.bundled.js');
 const elk = new ELK();
 const node = id => ({ id, status: 'confirmed', tags: ['a','b','c'].includes(id) ? ['backend'] : [] });

@@ -1,6 +1,6 @@
 /** @typedef {import('elkjs/lib/elk-api.js').ElkNode} ElkNode */
-/** @typedef {import('../src/schema.ts').Position} Position */
-/** @typedef {import('../src/schema.ts').EdgeRoute} EdgeRoute */
+/** @typedef {import('../domain/schema.ts').Position} Position */
+/** @typedef {import('../domain/schema.ts').EdgeRoute} EdgeRoute */
 /** @typedef {import('./flows.js').SemanticGraph} SemanticGraph */
 import { flowView } from './flows.js';
 

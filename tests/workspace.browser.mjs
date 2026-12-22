@@ -99,7 +99,13 @@ export async function verifyCompactWorkspace(page, baseUrl) {
   cases.push('annotation-only-erase-and-durable-undo');
 
   await page.click('#tool-select');const panPoint=await blankPoint(page);await page.mouse.click(panPoint.x,panPoint.y);const camera=await page.$eval('#canvas',e=>e.getAttribute('viewBox'));await page.keyboard.down('Space');await page.mouse.move(panPoint.x,panPoint.y);await page.mouse.down();await page.mouse.move(panPoint.x+30,panPoint.y+20,{steps:5});await page.mouse.up();await page.keyboard.up('Space');assert.notEqual(await page.$eval('#canvas',e=>e.getAttribute('viewBox')),camera);assert.equal(await page.$eval('#tool-select',e=>e.getAttribute('aria-pressed')),'true');cases.push('temporary-hand-restores-previous-tool');
-  await showPanel(page,'agent');await fillInput(page,'#feedback-note','Review all compact workspace edits as one packet.');await page.click('#send-feedback');await page.waitForSelector('#review-dialog[open]');assert.deepEqual(await call('graph_read'),canonical);
+  await page.click('#nodes [data-node-id="a"]');await showPanel(page);await page.click('#feedback-note');
+  wait=draftResponse(page,args=>args.operation.type==='node_instruction'&&args.operation.note==='Keep Properties open');await page.keyboard.type('Keep Properties open');await result(await wait);await idle(page);
+  await page.keyboard.type(' while saving');
+  const agentEditing=await page.evaluate(()=>({tab:document.getElementById('tab-properties').getAttribute('aria-selected'),hidden:document.getElementById('panel-properties').hidden,focus:document.activeElement?.id,value:document.getElementById('feedback-note').value}));
+  assert.deepEqual(agentEditing,{tab:'true',hidden:false,focus:'feedback-note',value:'Keep Properties open while saving'},'Draft autosave must keep Properties, note focus and text');
+  cases.push('agent-note-autosave-keeps-inspector-tab-and-focus');
+  await page.focus('#tool-select');await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelectorAll('#nodes .selected').length===0);await showPanel(page);await fillInput(page,'#feedback-note','Review all compact workspace edits as one packet.');await page.click('#send-feedback');await page.waitForSelector('#review-dialog[open]');assert.deepEqual(await call('graph_read'),canonical);
   const pending=fetch(`${baseUrl}/api/submissions/wait?sessionId=${sessionId}&timeoutMs=25000`).then(r=>r.json());const packet=await action('#review-submit','draft_submit'),delivery=await pending;assert.equal(delivery.feedback.id,packet.id);assert.ok(packet.review.changes.some(c=>c.entity==='node'));assert.ok(packet.review.changes.some(c=>c.entity==='flow_layout'));assert.equal((await call('feedback_read')).feedback.length,1);
   cases.push('single-complete-review-and-final-notification');
 

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { GraphStore } from '../src/store.ts';
-import type { CommitInput } from '../src/schema.ts';
+import { GraphStore } from '../src/store/index.ts';
+import type { CommitInput } from '../src/domain/index.ts';
 
 const node = (id = 'cache', label = 'Redis cache') => ({ id, kind: 'concept' as const, label, detail: 'Shared cache', status: 'proposed' as const, sources: [] });
 function fixture() {

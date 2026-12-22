@@ -2,9 +2,8 @@
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import metadata from '../package.json' with { type: 'json' };
-import { startServer } from './server.ts';
-import { assets } from './assets.ts';
-import { runWatcher } from '../scripts/watch.mjs';
+import { startServer, assets } from './http/index.ts';
+import { runWatcher } from './watcher/watch.mjs';
 
 const help = `axcanvas ${metadata.version}
 

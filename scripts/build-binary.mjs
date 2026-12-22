@@ -3,7 +3,7 @@ import { resolve, join, basename } from 'node:path';
 import { mkdir, mkdtemp, cp, writeFile, readFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { assets } from '../src/assets.ts';
+import { assets } from '../src/http/index.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const platform = { win32: 'windows', linux: 'linux', darwin: 'darwin' }[process.platform];
@@ -21,7 +21,7 @@ await mkdir(join(root, '.axcanvas'), { recursive: true });
 const stage = await mkdtemp(join(root, '.axcanvas', 'compile-'));
 try {
   await cp(join(root, 'dist'), stage, { recursive: true });
-  await writeFile(join(stage, 'src/assets.js'), `export const assets = ${JSON.stringify({ ...assets, '/licenses/bun.txt': [license, 'text/plain; charset=utf-8'] })};\n`);
+  await writeFile(join(stage, 'src/http/assets.js'), `export const assets = ${JSON.stringify({ ...assets, '/licenses/bun.txt': [license, 'text/plain; charset=utf-8'] })};\n`);
   await mkdir(resolve(outfile, '..'), { recursive: true });
   execFileSync('bun', ['build', join(stage, 'src/cli.js'), '--compile', `--target=${values.target}`, '--outfile', outfile, '--env=disable', '--reject-unresolved', '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig', '--no-compile-autoload-package-json', '--no-compile-autoload-tsconfig', ...(values['runtime-executable'] ? ['--compile-executable-path', resolve(values['runtime-executable'])] : [])], { cwd: root, stdio: 'inherit' });
   const hash = createHash('sha256').update(await readFile(outfile)).digest('hex');

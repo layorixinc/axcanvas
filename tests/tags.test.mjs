@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 
 const node = (id = 'a', extra = {}) => ({ id, label: id, kind: 'concept', detail: 'Original detail', status: 'confirmed', sources: [], ...extra });
 async function fixture() {

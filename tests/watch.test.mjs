@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 
 async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'axcanvas-watch-'));
@@ -18,7 +18,7 @@ async function fixture() {
   return { app, call, close: async () => { await app.close(); await rm(dir, { recursive: true, force: true }); } };
 }
 function launch(url, session = 'watch', timeout = '10000') {
-  const child = spawn(process.execPath, ['scripts/watch.mjs', '--url', url, '--session', session, '--timeout-ms', timeout], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, ['src/watcher/watch.mjs', '--url', url, '--session', session, '--timeout-ms', timeout], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '', stderr = '';
   child.stdout.on('data', b => { stdout += b; }); child.stderr.on('data', b => { stderr += b; });
   const exited = new Promise((resolve, reject) => { child.on('error', reject); child.on('exit', code => resolve({ code, stdout, stderr })); });

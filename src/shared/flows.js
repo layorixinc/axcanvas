@@ -1,5 +1,5 @@
-/** @typedef {import('../src/schema.ts').Position} Position */
-/** @typedef {import('../src/schema.ts').EdgeRoute} EdgeRoute */
+/** @typedef {import('../domain/schema.ts').Position} Position */
+/** @typedef {import('../domain/schema.ts').EdgeRoute} EdgeRoute */
 /** @typedef {{id:string,scope:string,label:string,status?:string,nodeIds:string[],edgeIds:string[],startNodeIds:string[],endNodeIds:string[]}} Flow */
 /** @typedef {{positions:Record<string,Position>,routes:Record<string,EdgeRoute>,direction:string|null}} ViewLayout */
 /** @typedef {{nodes:{id:string,status:string}[],edges:{id:string,source:string,target:string,relation:string,status:string}[],flows?:Flow[],flowLayouts?:Record<string,ViewLayout>,positions?:Record<string,Position>,routes?:Record<string,EdgeRoute>,layoutDirection?:string|null}} SemanticGraph */

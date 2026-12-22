@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 
 async function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'axcanvas-publication-'));

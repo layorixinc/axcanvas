@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 import { DatabaseSync } from 'node:sqlite';
 
 const n = (id: string) => ({ id, kind: 'concept', label: id, detail: 'Shared knowledge', status: 'confirmed', sources: [] });

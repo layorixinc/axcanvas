@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 
 /** Raw HTTP: fetch rewrites sec-fetch-* (forbidden request headers), so browser-style metadata must be sent by hand. */
 function call(url: string, path: string, headers: Record<string, string>, method = 'GET', body?: string) {

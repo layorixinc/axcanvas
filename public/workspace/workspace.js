@@ -32,7 +32,7 @@ export function initWorkspace(callbacks = {}) {
     });
     byId(id).addEventListener('click', () => callbacks.onCommand?.('center-selection'));
   }
-  const tabs = ['properties', 'agent', 'history'];
+  const tabs = ['properties', 'history'];
   const narrow = window.matchMedia('(max-width: 850px)');
   let tool = 'select';
   let placementKind = 'concept';

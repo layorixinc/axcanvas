@@ -8,6 +8,6 @@
     "sourceMap": false,
     "declaration": false
   },
-  "include": ["src/**/*.ts", "scripts/watch.mjs"],
+  "include": ["src/**/*.ts", "src/watcher/watch.mjs"],
   "exclude": ["tests", "node_modules", "dist"]
 }

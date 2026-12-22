@@ -62,7 +62,8 @@ export async function verifyReviewedAuthoring(page, baseUrl) {
   const point = await page.$eval('[data-node-id="a"]', e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.move(point.x, point.y); await page.mouse.down(); await page.mouse.move(point.x + 30, point.y + 20, { steps: 5 }); await page.mouse.up();
   await page.waitForFunction(() => !document.getElementById('feedback-note').disabled);
-  await showPanel(page, 'agent');
+  await page.focus('#tool-select'); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelectorAll('#nodes .selected').length === 0);
+  await showPanel(page);
   await page.type('#feedback-note', 'Review the complete graph, connections, layout and drawing.');
   await page.click('#send-feedback'); await page.waitForSelector('#review-dialog[open]');
   assert.ok((await page.$eval('#review-changes', e => e.textContent)).includes('New review task'));
@@ -70,8 +71,8 @@ export async function verifyReviewedAuthoring(page, baseUrl) {
   assert.ok(await page.$('#review-changes [data-entity="instruction"]'));
   assert.deepEqual(await call('graph_read'), original); assert.deepEqual((await call('feedback_read')).feedback, []);
   await page.click('#review-back');
-  if (await page.$eval('#pen', e => e.getAttribute('aria-pressed') === 'true')) await page.click('#pen');
-  await page.click('[data-node-id="a"]'); await fill('#node-detail', 'Final reviewed content');
+  await page.click('#tool-select'); await page.waitForSelector('#tool-select[aria-pressed="true"]');
+  await page.click('[data-node-id="a"]'); await page.waitForSelector('#node-detail', { visible: true }); await fill('#node-detail', 'Final reviewed content');
   await page.click('#send-feedback'); await page.waitForSelector('#review-dialog[open]');
   assert.ok((await page.$eval('#review-changes', e => e.textContent)).includes('Final reviewed content')); cases.push('review-all-back-edit-review-again');
 

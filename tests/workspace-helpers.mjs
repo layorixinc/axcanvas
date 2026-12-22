@@ -38,7 +38,7 @@ export function draftResponse(page, predicate = () => true) {
   }).catch(error => { error.stack += `\n${origin}`; throw error; });
 }
 export async function result(response) { const b=await response.json();assert.equal(response.status(),200,JSON.stringify(b));return b.result; }
-export async function idle(page) { await page.waitForFunction(()=>!document.getElementById('send-feedback').disabled && !document.getElementById('feedback-note').disabled); }
+export async function idle(page) { await page.waitForFunction(()=>!document.getElementById('send-feedback').disabled && !document.getElementById('draft-version').textContent.includes('Saving')); }
 export async function chord(page, modifier, key) {
   await page.keyboard.down(modifier);
   try { await page.keyboard.press(key); } finally { await page.keyboard.up(modifier); }

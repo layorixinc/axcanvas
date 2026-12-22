@@ -1,4 +1,4 @@
-import { GraphError } from './store.ts';
+import { GraphError } from './errors.ts';
 import { flowSchema, type GraphView, type ViewLayout } from './schema.ts';
 
 export function flowView(graph: GraphView, flowId: string | null = null) {

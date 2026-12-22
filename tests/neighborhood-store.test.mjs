@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 const node = id => ({ id, label: id, detail: '', kind: 'concept', status: 'confirmed', sources: [] });
 const route = x => ({ sections: [[{ x, y: 75 }, { x: x + 100, y: 75 }]], label: { x, y: 20, width: 80, height: 20, text: 'uses' } });
 async function fixture() {

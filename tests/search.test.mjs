@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSearchIndex, searchNodes } from '../public/search.js';
+import { createSearchIndex, searchNodes } from '../src/shared/search.js';
 
 const node = (id, label, detail = '', extra = {}) => ({ id, label, detail, kind: 'concept', status: 'confirmed', sources: [], ...extra });
 const graph = nodes => ({ nodes, edges: [] });

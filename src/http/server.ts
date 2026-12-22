@@ -1,11 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
-import { GraphStore, GraphError } from './store.ts';
-import { AgentAPI, errorResponse, sessionIdSchema, publicFeedback } from './agent.ts';
-import { feedbackImage } from './feedback-image.ts';
-
+import { GraphStore } from '../store/index.ts';
+import { GraphError } from '../domain/index.ts';
+import { AgentAPI, errorResponse, sessionIdSchema, publicFeedback } from '../agent/index.ts';
+import { feedbackImage } from '../feedback/index.ts';
 import { assets } from './assets.ts';
+
 function json(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(value));

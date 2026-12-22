@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startServer } from '../src/server.ts';
+import { startServer } from '../src/http/index.ts';
 const node = (id: string, label = id) => ({id,kind:'concept',label,detail:'Original',status:'confirmed',sources:[]});
 async function fixture() {
   const dir=mkdtempSync(join(tmpdir(),'axcanvas-group-')), path=join(dir,'g.sqlite'); let app=await startServer({port:0,dbPath:path});

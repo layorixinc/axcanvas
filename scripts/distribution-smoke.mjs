@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { once } from 'node:events';
 import { access, writeFile, mkdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { assets } from '../src/assets.ts';
+import { assets } from '../src/http/index.ts';
 
 import { runDistributionBrowser } from './distribution-browser.mjs';
 const exec = promisify(execFile);

@@ -1,9 +1,11 @@
-import { GraphError } from './store.ts';
+import { GraphError } from './errors.ts';
 import { graphViewSchema, type Graph, type GraphView, type DraftOperation, type DraftLeafOperation, type ReviewChange, type Stroke } from './schema.ts';
 import { flowView, annotationFrame, validateFlows, validateGeometry, invalidateFlowRoutes, pruneFlowLayouts } from './flows.ts';
-import { mergeRegionGeometry } from '../public/regions.js';
+import { mergeRegionGeometry } from '../shared/regions.js';
 
-export type DraftWork = { graph: GraphView; note: string; strokes: Stroke[]; nodeIds: string[]; captureFlowId?: string | null; routeOrigin?: GraphView };
+/** nodeInstructions: draft-local per-node instructions keyed by node ID; entries outlive their node's retirement or removal so review can flag them. */
+export type DraftWork = { graph: GraphView; note: string; strokes: Stroke[]; nodeIds: string[]; nodeInstructions: Record<string, string>; captureFlowId?: string | null; routeOrigin?: GraphView };
+const draftLocal = ['instruction', 'node_instruction'];
 export function graphView(graph: Graph): GraphView { const { graphId: _id, ...view } = graph; return { ...view, flows: view.flows ?? [], flowLayouts: view.flowLayouts ?? {} }; }
 export function stable(value: unknown): string {
   if (value === undefined) return 'undefined';
@@ -32,6 +34,7 @@ export function validateWork(work: DraftWork) {
   for (const id of Object.keys(g.routes)) if (edges.get(id)?.status !== 'active') throw new GraphError('INVALID_LAYOUT', `Unknown or retired routed edge: ${id}`);
   if (new Set(work.nodeIds).size !== work.nodeIds.length) throw new GraphError('INVALID_GRAPH', 'Duplicate selected node IDs');
   for (const id of work.nodeIds) if (!nodes.has(id)) throw new GraphError('INVALID_GRAPH', `Unknown feedback node: ${id}`);
+  if (Object.keys(work.nodeInstructions).length > 300) throw new GraphError('VALIDATION_FAILED', 'A draft can hold at most 300 node instructions; remove some before adding more');
 }
 export function applyOperation(work: DraftWork, base: GraphView, operation: DraftOperation): DraftWork {
   const next = structuredClone(work);
@@ -49,7 +52,7 @@ function applyLeaf(work: DraftWork, base: GraphView, operation: DraftLeafOperati
     if (!scoped) return null;
     return g.flowLayouts[scoped.id] ??= { positions: { ...scope!.positions }, routes: {}, direction: null };
   };
-  if (!['layout', 'layout_region', 'instruction'].includes(operation.type) && !next.routeOrigin) next.routeOrigin = structuredClone(g);
+  if (!['layout', 'layout_region', ...draftLocal].includes(operation.type) && !next.routeOrigin) next.routeOrigin = structuredClone(g);
   const node = (id: string) => { const n = g.nodes.find(n => n.id === id); if (!n) throw new GraphError('INVALID_GRAPH', `Unknown node: ${id}`); return n; };
   const cleanMembership = (id: string, edge: boolean) => {
     if (!edge) next.nodeIds = next.nodeIds.filter(value => value !== id);
@@ -144,10 +147,15 @@ function applyLeaf(work: DraftWork, base: GraphView, operation: DraftLeafOperati
       if (work.strokes.length && operation.strokes.length && flowId !== (work.captureFlowId ?? null)) throw new GraphError('VALIDATION_FAILED', 'Clear captured drawings before switching annotation views');
       next.note = operation.note; next.strokes = operation.strokes; next.nodeIds = operation.nodeIds; next.captureFlowId = flowId; break;
     }
+    case 'node_instruction': {
+      if (!operation.note.trim()) { delete next.nodeInstructions[operation.nodeId]; break; }
+      node(operation.nodeId);
+      next.nodeInstructions[operation.nodeId] = operation.note; break;
+    }
   }
-  if (!['layout', 'layout_region', 'move', 'instruction'].includes(operation.type)) invalidateFlowRoutes(g);
+  if (!['layout', 'layout_region', 'move', ...draftLocal].includes(operation.type)) invalidateFlowRoutes(g);
   pruneFlowLayouts(g);
-  if (captured && operation.type !== 'instruction' && !same(captured, annotationFrame(g, work.captureFlowId ?? null))) throw new GraphError('VALIDATION_FAILED', 'Clear drawings before changing their captured view membership or geometry');
+  if (captured && !draftLocal.includes(operation.type) && !same(captured, annotationFrame(g, work.captureFlowId ?? null))) throw new GraphError('VALIDATION_FAILED', 'Clear drawings before changing their captured view membership or geometry');
   if (next.routeOrigin) {
     const origin = next.routeOrigin;
     // A transient scoped node must not materialize an otherwise unsaved view.
@@ -178,6 +186,7 @@ export function diff(base: GraphView, work: DraftWork): ReviewChange[] {
   add('layout', 'routes', base.routes, work.graph.routes);
   add('layout', 'direction', base.layoutDirection, work.graph.layoutDirection);
   if (work.note.trim() || work.strokes.length) add('instruction', 'instructions', { note: '', strokes: [], nodeIds: [], captureFlowId: null }, { note: work.note, strokes: work.strokes, nodeIds: work.nodeIds, captureFlowId: work.captureFlowId ?? null });
+  for (const [id, note] of Object.entries(work.nodeInstructions)) add('node_instruction', id, undefined, note);
   return changes;
 }
 

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Mockup: per-node agent instructions in the Properties panel, canvas badge and review warning">
+  <title>Per-node agent instructions — UI mockup</title>
+  <rect x="0" y="0" width="1000" height="560" fill="#121720"/>
+  <!-- Canvas -->
+  <text x="20" y="28" fill="#b7c5db" font-size="12">CANVAS</text>
+  <g transform="translate(40,60)">
+    <rect width="300" height="130" rx="12" fill="#202c40" stroke="#a9c2ff" stroke-width="3"/>
+    <text x="16" y="26" fill="#8aabff" font-size="12">CONCEPT</text>
+    <text x="16" y="60" fill="#eef2ff" font-size="17">Node A (selected)</text>
+    <g transform="translate(262,98)"><rect x="-4" y="-4" width="34" height="26" rx="8" fill="#3a2e14" stroke="#ffca70"/><path d="M4 2h18v11H11l-5 5v-5H4z" fill="none" stroke="#ffca70" stroke-width="2"/></g>
+  </g>
+  <g transform="translate(40,230)">
+    <rect width="300" height="130" rx="12" fill="#202c40" stroke="#869fe3" stroke-width="2"/>
+    <text x="16" y="26" fill="#eb9ca3" font-size="12">TASK</text>
+    <text x="16" y="60" fill="#eef2ff" font-size="17">Node B (no instruction)</text>
+  </g>
+  <g transform="translate(40,400)" opacity=".55">
+    <rect width="300" height="130" rx="12" fill="#202c40" stroke="#869fe3" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="16" y="26" fill="#8aabff" font-size="12">CONCEPT · RETIRED</text>
+    <text x="16" y="60" fill="#eef2ff" font-size="17">Node C</text>
+    <g transform="translate(262,98)"><rect x="-4" y="-4" width="34" height="26" rx="8" fill="#3a2e14" stroke="#ffca70"/><path d="M4 2h18v11H11l-5 5v-5H4z" fill="none" stroke="#ffca70" stroke-width="2"/></g>
+  </g>
+  <text x="360" y="140" fill="#ffca70" font-size="12">← instruction badge</text>
+  <!-- Inspector -->
+  <rect x="470" y="14" width="250" height="532" rx="8" fill="#17212f" stroke="#2f3c52"/>
+  <text x="486" y="40" fill="#eef2ff" font-weight="700">Inspector</text>
+  <rect x="486" y="52" width="100" height="26" rx="6" fill="#2b3a55" stroke="#8aabff"/><text x="536" y="70" fill="#eef2ff" text-anchor="middle">Properties</text>
+  <rect x="592" y="52" width="100" height="26" rx="6" fill="#17212f" stroke="#2f3c52"/><text x="642" y="70" fill="#b7c5db" text-anchor="middle">History</text>
+  <text x="486" y="104" fill="#b7c5db" font-size="12">Type · Label · Tags · Details …</text>
+  <text x="486" y="124" fill="#b7c5db" font-size="12">Relationships …</text>
+  <line x1="486" y1="140" x2="704" y2="140" stroke="#2f3c52"/>
+  <text x="486" y="164" fill="#eef2ff" font-weight="700" font-size="15">Agent instructions</text>
+  <text x="486" y="184" fill="#b7c5db" font-size="12">Instruction for: Node A</text>
+  <text x="486" y="204" fill="#b7c5db" font-size="12">Instruction</text>
+  <rect x="486" y="210" width="218" height="72" rx="6" fill="#0f1520" stroke="#8aabff"/>
+  <text x="494" y="230" fill="#eef2ff" font-size="12">노드 A를 두 개로 나눠 주세요</text>
+  <text x="486" y="304" fill="#eef2ff" font-size="12" font-weight="700">Node instructions in this draft</text>
+  <rect x="486" y="312" width="218" height="34" rx="6" fill="#202c40"/><text x="494" y="333" fill="#eef2ff" font-size="12">Node A — 노드 A를 두 개로…</text>
+  <rect x="486" y="352" width="218" height="44" rx="6" fill="#2a2216" stroke="#ffca70"/><text x="494" y="370" fill="#eef2ff" font-size="12">Node C — Explain why…</text><text x="494" y="388" fill="#ffca70" font-size="11">Retired node · will be flagged in review</text>
+  <text x="486" y="424" fill="#b7c5db" font-size="11">Multiple selection: field disabled —</text>
+  <text x="486" y="440" fill="#b7c5db" font-size="11">"Select one node to write its instruction."</text>
+  <!-- Review warning -->
+  <rect x="740" y="14" width="246" height="300" rx="8" fill="#17212f" stroke="#2f3c52"/>
+  <text x="756" y="40" fill="#eef2ff" font-weight="700">Review changes</text>
+  <text x="756" y="64" fill="#b7c5db" font-size="12">node_instruction · Node A · added</text>
+  <text x="756" y="82" fill="#b7c5db" font-size="12">node_instruction · Node C · added</text>
+  <rect x="756" y="96" width="214" height="128" rx="6" fill="#2a2216" stroke="#ffca70"/>
+  <text x="766" y="116" fill="#ffca70" font-size="12" font-weight="700">Instructions for retired or</text>
+  <text x="766" y="132" fill="#ffca70" font-size="12" font-weight="700">removed nodes</text>
+  <text x="766" y="154" fill="#eef2ff" font-size="12">Node C (retired)</text>
+  <rect x="766" y="162" width="130" height="24" rx="5" fill="#202c40" stroke="#869fe3"/><text x="831" y="178" fill="#eef2ff" font-size="12" text-anchor="middle">Remove instruction</text>
+  <rect x="766" y="198" width="12" height="12" fill="none" stroke="#eef2ff"/><text x="784" y="209" fill="#eef2ff" font-size="11">Send instructions for retired</text>
+  <text x="784" y="222" fill="#eef2ff" font-size="11">or removed nodes</text>
+  <rect x="756" y="268" width="120" height="30" rx="6" fill="#2b3a55" stroke="#2f3c52" opacity=".5"/><text x="816" y="288" fill="#b7c5db" text-anchor="middle" font-size="12">Submit (disabled)</text>
+</svg>

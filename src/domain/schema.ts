@@ -70,8 +70,15 @@ export type Graph = {
 export type CommitResult = { graphId: string; revision: number; answerId: string; changedNodeIds: string[]; changedEdgeIds: string[]; changedFlowIds: string[] };
 
 export type Stroke = { points: Position[] };
+export const nodeInstructionItemSchema = z.object({
+  nodeId: id, note: z.string(), label: z.string().nullable(),
+  nodeStatus: z.enum(['proposed', 'confirmed', 'retired', 'removed'])
+}).strict();
+export type NodeInstructionItem = z.infer<typeof nodeInstructionItemSchema>;
 export type Feedback = {
   id: string; sessionId: string; graphRevision: number; nodeIds: string[]; note: string; strokes: Stroke[];
+  /** Per-node instructions in draft order; packets stored before this field read as []. */
+  nodeInstructions: NodeInstructionItem[];
   status: 'pending' | 'applied' | 'needs_clarification' | 'rejected'; resolution: string;
   createdAt: string; capture: Graph;
   captureFlowId?: string | null;
@@ -88,7 +95,7 @@ export const graphViewSchema = z.object({
 export type GraphView = z.infer<typeof graphViewSchema>;
 export const strokeSchema = z.object({ points: z.array(positionSchema).min(2).max(2000) }).strict();
 export const changeSchema = z.object({
-  entity: z.enum(['node', 'edge', 'position', 'layout', 'flow', 'flow_layout', 'instruction']), id,
+  entity: z.enum(['node', 'edge', 'position', 'layout', 'flow', 'flow_layout', 'instruction', 'node_instruction']), id,
   change: z.enum(['added', 'modified', 'retired', 'removed']),
   before: z.unknown().nullable(), after: z.unknown().nullable()
 }).strict();
@@ -108,7 +115,8 @@ export const draftLeafOperationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), nodeId: id, position: positionSchema, flowId: id.nullable().optional() }).strict(),
   z.object({ type: z.literal('layout'), positions: z.record(id, positionSchema), routes: z.record(id, routeSchema), direction: z.enum(['RIGHT', 'DOWN']).nullable(), flowId: id.nullable().optional() }).strict(),
   z.object({ type: z.literal('layout_region'), nodeIds: idSet.refine(ids => ids.length > 0, 'Select at least one region node'), positions: z.record(id, positionSchema), routes: z.record(id, routeSchema), flowId: id.nullable().optional() }).strict(),
-  z.object({ type: z.literal('instruction'), note: z.string().max(10000), strokes: z.array(strokeSchema).max(100), nodeIds: z.array(id).max(300), flowId: id.nullable().optional() }).strict()
+  z.object({ type: z.literal('instruction'), note: z.string().max(10000), strokes: z.array(strokeSchema).max(100), nodeIds: z.array(id).max(300), flowId: id.nullable().optional() }).strict(),
+  z.object({ type: z.literal('node_instruction'), nodeId: id, note: z.string().max(10000) }).strict()
 ]);
 export type DraftLeafOperation = z.infer<typeof draftLeafOperationSchema>;
 export const draftOperationSchema = z.union([
@@ -127,6 +135,7 @@ export const draftViewSchema = z.object({
   id, sessionId: z.string(), version: z.number().int().nonnegative(), state: z.enum(['editing', 'submitted', 'discarded']),
   baseRevision: z.number().int().nonnegative(), baseLayoutRevision: z.number().int().nonnegative(),
   graph: graphViewSchema, note: z.string(), strokes: z.array(strokeSchema), nodeIds: z.array(id),
+  nodeInstructions: z.record(id, z.string()),
   captureFlowId: id.nullable().default(null),
   canUndo: z.boolean(), canRedo: z.boolean()
 }).strict();
@@ -134,5 +143,6 @@ export type DraftView = z.infer<typeof draftViewSchema>;
 export const draftReviewSchema = z.object({
   draftId: id, version: z.number().int().nonnegative(), token: z.string(), changes: z.array(changeSchema),
   baseRevision: z.number().int().nonnegative(), baseLayoutRevision: z.number().int().nonnegative(),
-  conflict: z.boolean(), canSubmit: z.boolean()
+  conflict: z.boolean(), canSubmit: z.boolean(),
+  instructionWarnings: z.array(z.object({ nodeId: id, reason: z.enum(['retired', 'removed']) }).strict())
 }).strict();

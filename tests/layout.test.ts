@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import type { ELK as ELKInstance, ELKConstructorArguments } from 'elkjs/lib/elk-api.js';
-import { buildLayoutGraph, extractLayout, shortRelation } from '../public/layout.js';
+import { buildLayoutGraph, extractLayout, shortRelation } from '../src/shared/layout.js';
 const ELK: new (options?: ELKConstructorArguments) => ELKInstance = createRequire(import.meta.url)('elkjs/lib/elk.bundled.js');
 const elk = new ELK();
 const node = (id: string) => ({ id, status: 'confirmed' });

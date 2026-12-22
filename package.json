@@ -16,6 +16,8 @@
     "docs/LAYOUT-DATA.md",
     "docs/DISTRIBUTION.md",
     "docs/DESIGN.md",
+    "docs/ARCHITECTURE.md",
+    "docs/NODE-INSTRUCTIONS.md",
     "docs/LAYOUT-DESIGN.md",
     "docs/REVIEW-WORKFLOW.md",
     "docs/SCOPED-FLOW-CONTRACT.md",
@@ -54,7 +56,7 @@
     "test:browser": "node scripts/test-browser.mjs",
     "test:package": "node scripts/test-package.mjs",
     "test:binary": "node scripts/test-binary.mjs",
-    "check": "npm test && npm run typecheck && node --check public/app.js && node --check public/layout.js && node --check public/workspace.js"
+    "check": "npm test && npm run typecheck && node scripts/check-browser.mjs"
   },
   "dependencies": {
     "zod": "4.6.7"

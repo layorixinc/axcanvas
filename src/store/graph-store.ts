@@ -2,15 +2,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { commitSchema, layoutSchema, openSchema, draftChangeSchema, draftIdSchema, draftVersionSchema, draftRebaseSchema, type Graph, type GraphNode, type GraphEdge, type CommitResult, type Feedback, type LayoutChange, type DraftView, type GraphView, type DraftOperation } from './schema.ts';
-import { graphView, stable, validateWork, applyOperation, diff, mergeGraph, type DraftWork } from './review.ts';
-import { flowView, annotationFrame, validateFlows, validateGeometry, invalidateFlowRoutes, pruneFlowLayouts } from './flows.ts';
+import { GraphError, commitSchema, layoutSchema, openSchema, draftChangeSchema, draftIdSchema, draftVersionSchema, draftRebaseSchema, type Graph, type GraphNode, type GraphEdge, type CommitResult, type Feedback, type LayoutChange, type DraftView, type GraphView, type DraftOperation, type NodeInstructionItem,
+  graphView, stable, validateWork, applyOperation, diff, mergeGraph, type DraftWork,
+  flowView, annotationFrame, validateFlows, validateGeometry, invalidateFlowRoutes, pruneFlowLayouts } from '../domain/index.ts';
 
-export class GraphError extends Error {
-  code: string;
-  info: Record<string, unknown>;
-  constructor(code: string, message: string, info: Record<string, unknown> = {}) { super(message); this.code = code; this.info = info; }
-}
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value !== null && typeof value === 'object') {
@@ -26,8 +21,15 @@ type GraphRow = { graph_id: string; session_id: string; title: string; revision:
 type DraftRecord = { id: string; sessionId: string; version: number; state: DraftView['state']; base: GraphView; work: DraftWork; checkpoint: number; editGroup?: { id: string; target: string; checkpoint: number }; submittedVersion?: number; token?: string; feedbackId?: string; submittedFeedback?: Feedback };
 function restoreFeedback(item: Feedback): Feedback {
   item.captureFlowId ??= null;
+  item.nodeInstructions ??= [];
   for (const graph of [item.capture, item.review?.before, item.review?.after]) if (graph) { graph.flows ??= []; graph.flowLayouts ??= {}; }
   return item;
+}
+/** Defaults for drafts and draft checkpoints stored before later fields existed. */
+function restoreWork(work: DraftWork): DraftWork {
+  work.graph.flows ??= []; work.graph.flowLayouts ??= {}; work.captureFlowId ??= null; work.nodeInstructions ??= {};
+  if (work.routeOrigin) { work.routeOrigin.flows ??= []; work.routeOrigin.flowLayouts ??= {}; }
+  return work;
 }
 
 export class GraphStore {
@@ -227,7 +229,7 @@ export class GraphStore {
     if (input.baseRevision !== graph.revision) throw new GraphError('REVISION_CONFLICT', 'Feedback is based on an older graph; read again', { currentRevision: graph.revision });
     const view = flowView(graph, input.captureFlowId ?? null);
     for (const id of input.nodeIds) if (!view.nodes.some(n => n.id === id)) throw new GraphError('INVALID_GRAPH', `Unknown or nonmember feedback node: ${id}`);
-    const feedback: Feedback = { id: randomUUID(), sessionId, graphRevision: graph.revision, nodeIds: input.nodeIds, note: input.note, strokes: input.strokes, captureFlowId: view.flowId, status: 'pending', resolution: '', createdAt: new Date().toISOString(), capture: graph };
+    const feedback: Feedback = { id: randomUUID(), sessionId, graphRevision: graph.revision, nodeIds: input.nodeIds, note: input.note, strokes: input.strokes, nodeInstructions: [], captureFlowId: view.flowId, status: 'pending', resolution: '', createdAt: new Date().toISOString(), capture: graph };
     this.db.prepare('INSERT INTO feedback VALUES(?,?,?,?)').run(feedback.id, graph.graphId, 'pending', JSON.stringify(feedback));
     this.changed(graph.graphId);
     return feedback;
@@ -260,15 +262,14 @@ export class GraphStore {
     if (!row) throw new GraphError('DRAFT_NOT_FOUND', 'Draft not found in this session; open a new draft ID or restore this session’s saved draft');
     const draft = JSON.parse(row.payload) as DraftRecord;
     draft.base.flows ??= []; draft.base.flowLayouts ??= {};
-    draft.work.graph.flows ??= []; draft.work.graph.flowLayouts ??= {}; draft.work.captureFlowId ??= null;
-    if (draft.work.routeOrigin) { draft.work.routeOrigin.flows ??= []; draft.work.routeOrigin.flowLayouts ??= {}; }
+    restoreWork(draft.work);
     if (draft.submittedFeedback) restoreFeedback(draft.submittedFeedback);
     return draft;
   }
   private draftView(draft: DraftRecord): DraftView {
     const before = this.db.prepare('SELECT checkpoint FROM draft_history WHERE draft_id=? AND checkpoint<? ORDER BY checkpoint DESC LIMIT 1').get(draft.id, draft.checkpoint);
     const after = this.db.prepare('SELECT checkpoint FROM draft_history WHERE draft_id=? AND checkpoint>? ORDER BY checkpoint LIMIT 1').get(draft.id, draft.checkpoint);
-    return { id: draft.id, sessionId: draft.sessionId, version: draft.version, state: draft.state, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, graph: draft.work.graph, note: draft.work.note, strokes: draft.work.strokes, nodeIds: draft.work.nodeIds, captureFlowId: draft.work.captureFlowId ?? null, canUndo: draft.state === 'editing' && !!before, canRedo: draft.state === 'editing' && !!after };
+    return { id: draft.id, sessionId: draft.sessionId, version: draft.version, state: draft.state, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, graph: draft.work.graph, note: draft.work.note, strokes: draft.work.strokes, nodeIds: draft.work.nodeIds, nodeInstructions: draft.work.nodeInstructions, captureFlowId: draft.work.captureFlowId ?? null, canUndo: draft.state === 'editing' && !!before, canRedo: draft.state === 'editing' && !!after };
   }
   private checkDraft(draft: DraftRecord, version: number) {
     if (draft.state !== 'editing') throw new GraphError('DRAFT_STATE_CONFLICT', `Draft is ${draft.state}; read it and open a new draft to make further changes`, { currentDraftVersion: draft.version });
@@ -291,7 +292,7 @@ export class GraphStore {
       const exists = this.db.prepare('SELECT session_id FROM drafts WHERE id=?').get(draftId);
       if (exists) return this.draftView(this.draftRecord(sessionId, draftId));
       const base = graphView(graph);
-      const draft: DraftRecord = { id: draftId, sessionId, version: 0, state: 'editing', base, work: { graph: base, note: '', strokes: [], nodeIds: [], captureFlowId: null }, checkpoint: 0 };
+      const draft: DraftRecord = { id: draftId, sessionId, version: 0, state: 'editing', base, work: { graph: base, note: '', strokes: [], nodeIds: [], nodeInstructions: {}, captureFlowId: null }, checkpoint: 0 };
       this.db.prepare('INSERT INTO drafts VALUES(?,?,?)').run(draftId, sessionId, JSON.stringify(draft));
       this.db.prepare('INSERT INTO draft_history VALUES(?,?,?)').run(draftId, 0, JSON.stringify(draft.work));
       return this.draftView(draft);
@@ -327,6 +328,7 @@ export class GraphStore {
     if (operation.type === 'node' && !operation.position && operation.node.status !== 'retired' && work.graph.nodes.some(node => node.id === operation.node.id)) return `node:${operation.node.id}:${operation.flowId ?? ''}`;
     if (operation.type === 'edge' && operation.edge.status === 'active' && work.graph.edges.some(edge => edge.id === operation.edge.id)) return `edge:${operation.edge.id}:${operation.flowId ?? ''}`;
     if (operation.type === 'instruction' && stable(work.strokes) === stable(operation.strokes)) return `instruction:${operation.flowId ?? ''}:${stable(operation.nodeIds)}`;
+    if (operation.type === 'node_instruction') return `node_instruction:${operation.nodeId}`;
     return null;
   }
   draftStep(sessionId: string, input: { draftId: string; baseDraftVersion: number; direction: 'undo' | 'redo' }): DraftView {
@@ -338,10 +340,8 @@ export class GraphStore {
       const query = input.direction === 'undo' ? 'SELECT checkpoint,payload FROM draft_history WHERE draft_id=? AND checkpoint<? ORDER BY checkpoint DESC LIMIT 1' : 'SELECT checkpoint,payload FROM draft_history WHERE draft_id=? AND checkpoint>? ORDER BY checkpoint LIMIT 1';
       const row = this.db.prepare(query).get(draft.id, draft.checkpoint) as { checkpoint: number; payload: string } | undefined;
       if (!row) throw new GraphError('DRAFT_HISTORY_CONFLICT', `No ${input.direction} checkpoint remains; read draft_read`);
-      draft.work = JSON.parse(row.payload); draft.checkpoint = row.checkpoint; draft.version++;
+      draft.work = restoreWork(JSON.parse(row.payload)); draft.checkpoint = row.checkpoint; draft.version++;
       delete draft.editGroup;
-      draft.work.graph.flows ??= []; draft.work.graph.flowLayouts ??= {}; draft.work.captureFlowId ??= null;
-      if (draft.work.routeOrigin) { draft.work.routeOrigin.flows ??= []; draft.work.routeOrigin.flowLayouts ??= {}; }
       this.saveDraft(draft);
       return this.draftView(draft);
     });
@@ -379,7 +379,11 @@ export class GraphStore {
     const changes = diff(draft.base, draft.work);
     const conflict = latest.revision !== draft.base.revision || latest.layoutRevision !== draft.base.layoutRevision;
     const token = createHash('sha256').update(stable({ id: draft.id, sessionId, version: draft.version, base: draft.base, work: draft.work })).digest('hex');
-    return { draftId: draft.id, version: draft.version, token, changes, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, conflict, canSubmit: !conflict && changes.length > 0 };
+    const instructionWarnings = Object.keys(draft.work.nodeInstructions).flatMap((nodeId): Array<{ nodeId: string; reason: 'retired' | 'removed' }> => {
+      const node = draft.work.graph.nodes.find(item => item.id === nodeId);
+      return !node ? [{ nodeId, reason: 'removed' }] : node.status === 'retired' ? [{ nodeId, reason: 'retired' }] : [];
+    });
+    return { draftId: draft.id, version: draft.version, token, changes, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, conflict, canSubmit: !conflict && changes.length > 0, instructionWarnings };
   }
   draftDiscard(sessionId: string, input: { draftId: string; baseDraftVersion: number }): DraftView {
     draftVersionSchema.parse(input);
@@ -413,7 +417,11 @@ export class GraphStore {
       const at = new Date().toISOString();
       this.db.prepare('UPDATE graphs SET snapshot=?,revision=?,positions=?,routes=?,layout_direction=?,layout_revision=?,updated_at=?,flows=?,flow_layouts=? WHERE graph_id=?').run(JSON.stringify({ nodes: after.nodes, edges: after.edges }), after.revision, JSON.stringify(after.positions), JSON.stringify(after.routes), after.layoutDirection, after.layoutRevision, at, JSON.stringify(after.flows), JSON.stringify(after.flowLayouts), graph.graphId);
       if (semantic) this.db.prepare('INSERT INTO history VALUES(?,?,?,?,?)').run(graph.graphId, after.revision, JSON.stringify({ ...after, graphId: graph.graphId, actor: 'user', answerId: `draft-${draft.id}`, changedNodeIds: review.changes.filter(change => change.entity === 'node').map(change => change.id), changedFlowIds: review.changes.filter(change => change.entity === 'flow').map(change => change.id), at }), 'user', at);
-      const feedback: Feedback = { id: randomUUID(), sessionId, graphRevision: after.revision, note: draft.work.note, nodeIds: draft.work.nodeIds, strokes: draft.work.strokes, captureFlowId: draft.work.captureFlowId ?? null, status: 'pending', resolution: '', createdAt: at, capture: { ...after, graphId: graph.graphId }, review: { draftId: draft.id, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, changes: review.changes, before: draft.base, after } };
+      const nodeInstructions = Object.entries(draft.work.nodeInstructions).map(([nodeId, note]): NodeInstructionItem => {
+        const node = after.nodes.find(item => item.id === nodeId);
+        return { nodeId, note, label: node?.label ?? draft.base.nodes.find(item => item.id === nodeId)?.label ?? null, nodeStatus: node?.status ?? 'removed' };
+      });
+      const feedback: Feedback = { id: randomUUID(), sessionId, graphRevision: after.revision, note: draft.work.note, nodeIds: draft.work.nodeIds, strokes: draft.work.strokes, nodeInstructions, captureFlowId: draft.work.captureFlowId ?? null, status: 'pending', resolution: '', createdAt: at, capture: { ...after, graphId: graph.graphId }, review: { draftId: draft.id, baseRevision: draft.base.revision, baseLayoutRevision: draft.base.layoutRevision, changes: review.changes, before: draft.base, after } };
       this.db.prepare('INSERT INTO feedback VALUES(?,?,?,?)').run(feedback.id, graph.graphId, 'pending', JSON.stringify(feedback));
       this.db.prepare('INSERT INTO submissions(session_id,feedback_id) VALUES(?,?)').run(sessionId, feedback.id);
       draft.submittedVersion = draft.version; draft.version++; draft.state = 'submitted'; draft.token = review.token; draft.feedbackId = feedback.id; draft.work.graph = after;

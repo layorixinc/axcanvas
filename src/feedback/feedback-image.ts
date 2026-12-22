@@ -1,6 +1,6 @@
-import type { Feedback } from './schema.ts';
-import { flowView, boundaryRoles } from '../public/flows.js';
-import { tagChips } from '../public/tags.js';
+import type { Feedback } from '../domain/index.ts';
+import { flowView, boundaryRoles } from '../shared/flows.js';
+import { tagChips } from '../shared/tags.js';
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 function xml(value: string) { return value.replace(/[&<>"']/g, char => escapes[char]); }
@@ -26,9 +26,11 @@ export function feedbackImage(feedback: Feedback) {
       parts.push(`<rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" rx="5" fill="#121720"/><text x="${label.x + label.width / 2}" y="${label.y + label.height / 2 + 4}" fill="#b7c5db" text-anchor="middle" font-size="13">${xml(label.text)}</text>`);
     } else parts.push(`<line x1="${a.x + 170}" y1="${a.y + 75}" x2="${b.x + 170}" y2="${b.y + 75}" stroke="#7183a0" stroke-width="2"/><text x="${(a.x + b.x) / 2 + 170}" y="${(a.y + b.y) / 2 + 65}" fill="#b7c5db" text-anchor="middle" font-size="14">${xml(edge.relation)}</text>`);
   }
+  const instructions = new Map(feedback.nodeInstructions.map(item => [item.nodeId, item.note]));
   for (const node of nodes) {
-    const p = positions.get(node.id)!;
-    parts.push(`<rect x="${p.x}" y="${p.y}" width="340" height="150" rx="12" fill="#202c40" stroke="${feedback.nodeIds.includes(node.id) ? '#ffca70' : '#869fe3'}" stroke-width="2"/><text x="${p.x + 16}" y="${p.y + 28}" fill="#9eb6fa" font-size="12">${xml(node.kind)}</text><text x="${p.x + 16}" y="${p.y + 70}" fill="#eef2ff" font-size="18">${xml(node.label.slice(0, 32))}</text>`);
+    const p = positions.get(node.id)!, instruction = instructions.get(node.id);
+    parts.push(`<rect x="${p.x}" y="${p.y}" width="340" height="150" rx="12" fill="#202c40" stroke="${feedback.nodeIds.includes(node.id) || instruction !== undefined ? '#ffca70' : '#869fe3'}" stroke-width="2"/><text x="${p.x + 16}" y="${p.y + 28}" fill="#9eb6fa" font-size="12">${xml(node.kind)}</text><text x="${p.x + 16}" y="${p.y + 70}" fill="#eef2ff" font-size="18">${xml(node.label.slice(0, 32))}</text>`);
+    if (instruction !== undefined) parts.push(`<g role="img" aria-label="Instruction"><title>${xml(instruction)}</title><rect x="${p.x + 16}" y="${p.y + 80}" width="96" height="22" rx="7" fill="#3a2e14" stroke="#ffca70"/><text x="${p.x + 64}" y="${p.y + 95}" fill="#ffca70" font-size="12" text-anchor="middle">Instruction</text></g>`);
     for (const chip of tagChips(node)) parts.push(`<g aria-label="${xml(chip.title)}"><title>${xml(chip.title)}</title><rect x="${p.x + chip.x}" y="${p.y + 109}" width="${chip.width}" height="22" rx="7" fill="${chip.color}"/><text x="${p.x + chip.x + 8}" y="${p.y + 124}" fill="#142033" font-size="12" font-weight="700">${xml(chip.text)}</text></g>`);
     const roles = boundaryRoles(graph, node.id);
     const current = roles.find(role => role.flowId === view.flow?.id);

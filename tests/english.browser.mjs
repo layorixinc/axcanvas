@@ -37,7 +37,7 @@ export async function verifyEnglishDefaults(page, baseUrl) {
     assert.equal(await page.$eval('#node-detail', e => e.value), detail);
     assert.ok((await page.$eval('#node-relations', e => e.textContent)).includes(relation));
     assert.equal(await page.$eval('#node-kind', e => e.textContent), 'Concept');
-    assert.ok((await page.$eval('#feedback-target', e => e.textContent)).startsWith(`Selected: ${label}`));
+    assert.equal(await page.$eval('#feedback-target', e => e.textContent), `Instruction for: ${label}`);
     assert.deepEqual((await page.$$eval('#feedback-list strong', all => all.map(e => e.textContent.split(' · ')[0]))).sort(), ['Pending', 'Applied', 'Needs clarification', 'Rejected'].sort());
     assert.equal(await page.$$eval('#feedback-list p', all => all.filter(e => e.textContent === '그림에 대한 사용자 메모 — 注記').length), 4);
     await page.click('#minimap-toggle'); assert.equal(await page.$eval('#minimap-toggle', e => e.getAttribute('aria-expanded')), 'false');
