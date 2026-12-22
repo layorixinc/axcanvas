@@ -105,6 +105,7 @@ Rules:
 | `canvas/minimap.js` | Minimap rendering and navigation | `drawMinimap`, `updateMinimapView`, `initMinimap` |
 | `canvas/gestures.js` | Pointer gestures: pan, drag, ink, erase, marquee, connector | `nodePointerDown`, `beginConnector`, `completeConnector`, `cancelGesture`, `initCanvas` |
 | `editing/draft.js` | Durable draft mutation queue and edit sessions | `acceptDraft`, `mutateDraft`, `changeDraft`, `prepareSwitch`, `persistProperties`, `scheduleProperties`, `closeEditSession`, `editGroup`, `flushForms`, `resetDraft`, `initDraftControls` |
+| `editing/draft-sync.js` | Keeps tabs that share one draft on its latest saved version ([REVIEW-WORKFLOW.md](REVIEW-WORKFLOW.md#several-tabs-on-one-draft-2026-12-22)) | `announceDraft`, `syncDraft`, `reopenCurrentDraft`, `initDraftSync` |
 | `editing/node-editor.js` | Node selection, creation and properties | `select`, `placeNode`, `saveNode`, `nodeTags`, `renderTagPalette`, `formSnapshot`, `initNodeEditor` |
 | `editing/edge-editor.js` | Relationship editing | `renderEdgePicker`, `openEdge`, `saveEdge`, `initEdgeEditor` |
 | `editing/flow-editor.js` | Flow scope selector, flow editor, boundary roles | `renderFlowSelector`, `renderNodeRoles`, `updateFlowFields`, `openFlow`, `closeFlow`, `initFlowEditor` |

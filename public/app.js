@@ -16,6 +16,7 @@ import { initInstructions } from '/editing/instructions.js';
 import { initLayoutControls } from '/layout/runner.js';
 import { initEdgeEditor } from '/editing/edge-editor.js';
 import { initDraftControls } from '/editing/draft.js';
+import { initDraftSync } from '/editing/draft-sync.js';
 import { initReview } from '/review/review.js';
 
 initFlowEditor();
@@ -37,6 +38,8 @@ initLayoutControls();
 initEdgeEditor();
 
 initDraftControls();
+
+initDraftSync();
 
 initReview();
 

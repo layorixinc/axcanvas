@@ -9,6 +9,7 @@ import { flushForms, closeEditSession, resetDraft, acceptDraft, mutateDraft, cha
 import { api } from '/core/api.js';
 import { cancelLayout } from '/layout/runner.js';
 import { watcherStatus } from '/session/session.js';
+import { announceDraft } from '/editing/draft-sync.js';
 
 export function drawReviewSnapshot() {
   const source = state.draft.graph, flowId = state.draft.captureFlowId ?? null, captured = flowView(source, flowId), canvas = $('review-canvas');
@@ -111,8 +112,9 @@ export function initReview() {
     if (!state.review?.canSubmit || state.review.version !== state.draft.version || state.pending || state.reviewBusy || hasUnsaved() || state.review.instructionWarnings.length && !$('review-keep-retired-instructions').checked) return;
     state.reviewBusy = true; const approved = state.review; layoutControls();
     try {
-      await api('draft_submit', { draftId: state.draft.id, baseDraftVersion: approved.version, reviewToken: approved.token });
-      $('review-dialog').close(); await resetDraft(); notice('Reviewed changes submitted to agent. Delivery does not prove processing.');
+      const submitted = state.draft.id, sessionId = state.graph.sessionId;
+      await api('draft_submit', { draftId: submitted, baseDraftVersion: approved.version, reviewToken: approved.token });
+      $('review-dialog').close(); await resetDraft(); announceDraft(sessionId, submitted); notice('Reviewed changes submitted to agent. Delivery does not prove processing.');
     } catch (error) { state.review = null; $('review-summary').textContent = `Submission failed; draft preserved. ${error.message}`; }
     finally { state.reviewBusy = false; layoutControls(); }
   };

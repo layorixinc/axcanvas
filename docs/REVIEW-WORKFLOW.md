@@ -50,6 +50,34 @@ src/watcher/watch.mjs takes --url, --session, optional --after and --timeout-ms 
 ## UI
 The UI supports node/relationship creation, editing and retirement; draft Undo/Redo; discard/rebase; full review and final Submit. Valid existing-object properties autosave to the draft; new objects require explicit creation. Review flushes valid active forms before calculating the complete net diff; invalid/unfinished input blocks it rather than being silently omitted. Back to editing retains saved work; further edits invalidate the review token. Conflicts preserve the draft and offer inspected rebase choices. Details shows exact draft version; connection status distinguishes transport from processing. Drawings retain their captured frame and must be cleared/submitted before rearranging its geometry.
 
+### Several tabs on one draft (2026-12-22)
+
+**Planning.**
+- *Problem.* Tabs in one browser profile share the session's durable draft, because its draft ID lives in localStorage. When one tab saves a draft change, every other tab keeps the old `baseDraftVersion`. Their next change is rejected with `409 DRAFT_VERSION_CONFLICT`. A dragged node snaps back, the tab never re-reads the draft, so every later change fails the same way, and the banner wrongly says the canonical graph changed.
+- *Goals.* Tabs follow each other's saved draft without reloading. A version conflict reconciles to the latest draft instead of leaving the tab stuck. A direct-manipulation move made on a stale tab is kept.
+- *Non-goals.* No server or API change. No cross-browser or cross-device sync: other browsers use their own draft. The draft-version compare-and-swap stays.
+- *Acceptance.*
+  1. After tab A saves a change, tab B shows it without reload.
+  2. A move (drag, nudge, align, distribute) made in a tab that missed the update is saved at the dropped position, on top of the latest draft, without a snap-back.
+  3. Any other change made from a stale tab is not applied over the newer draft. The tab shows the latest draft and says "This draft changed in another tab. The latest version is now shown; repeat your change."
+  4. A draft submitted or discarded in another tab reopens this tab on the browser's current draft.
+  5. A draft version conflict never sets the canonical-conflict state. Unsaved form input is kept. If the object being edited changed in the other tab, the tab warns that saving will replace that change.
+
+**Assets.** No images. Copy:
+- "This draft changed in another tab. The latest version is now shown; repeat your change."
+- "This draft was {submitted|discarded} in another tab. Opened the current draft."
+- "{label} changed in another tab. Saving this form will replace that change; Discard form edits to keep it."
+
+**Design.**
+- `public/editing/draft-sync.js` owns a `BroadcastChannel('axcanvas-drafts')`.
+  - After every successful draft mutation or submission, the tab posts `{sessionId, draftId}`.
+  - A tab on the same session and draft, and the same tab when it becomes visible again, runs `syncDraft()`. It queues `draft_read` behind pending mutations and accepts a newer version through `acceptDraft`, which keeps dirty forms.
+  - A submitted or discarded draft reloads the session, picking up the browser's current draft.
+- `mutateDraft` reacts to `DRAFT_VERSION_CONFLICT` by reading and accepting the latest draft.
+  - Move-only operations are re-sent once at the new version.
+  - Other operations reject with the message above.
+  - Only `DRAFT_BASE_CONFLICT` sets the canonical-conflict state.
+
 ## Acceptance
 Backend regressions cover draft isolation/reopen, two-tab CAS, invalid graph/edge atomicity, undo/redo and net-zero drafts, stale review/canonical/layout conflict, explicit rebase, immutable before/after and replay, committed-only one-shot waits, disconnect cleanup and session isolation. Real browser tests cover creation/connection/edit/retirement, persisted draft reload, review/back/edit/resubmit, no canonical changes before Submit, note/drawing inclusion, conflict recovery, Worker layout, focus/pan/minimap, keyboard and narrow viewports. Start a real background watcher in this omp session and show draft saves do not finish it but one reviewed submission does. Keep synthetic tests separate from live model proof.
 

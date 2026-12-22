@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: with the same canvas open in several tabs, nodes dragged in one tab snapped back, and every later change in that tab failed until reload. Tabs now follow each other's saved draft. A move made in a tab that missed an update is kept. Other changes show the latest draft and ask to repeat. A draft version mismatch no longer shows the "canonical graph changed" banner.
 - Fix: after an update, a browser could combine the new page with older cached scripts. The canvas then stopped while starting and looked empty, although no data was lost. Page assets are now sent with `Cache-Control: no-store`. Any uncaught failure now shows a banner: a failed start says the data is safe and offers Reload; a later error offers Reload or Dismiss.
 - Per-node agent instructions:
   - Select one node to write an instruction for that node only; with nothing selected, the same field edits the general instruction. Several selected nodes cannot take an instruction. Text can no longer drift to another node when the selection changes.

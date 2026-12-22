@@ -9,6 +9,7 @@ import { renderFlowSelector, renderNodeRoles } from '/editing/flow-editor.js';
 import { draw } from '/canvas/render.js';
 import { api } from '/core/api.js';
 import { loadGraph } from '/session/session.js';
+import { announceDraft, reopenCurrentDraft } from '/editing/draft-sync.js';
 
 export function closeEditSession() { clearTimeout(state.propertyTimer); state.editSession = null; }
 
@@ -37,8 +38,15 @@ export async function prepareSwitch() {
   closeEditSession();
 }
 
-export function acceptDraft(next, restoreInstructions = false) {
+/** `remote`: the draft was saved by another tab; warn when it changed the object of an unsaved form, which keeps its input. */
+export function acceptDraft(next, restoreInstructions = false, { remote = false } = {}) {
   const priorVersion = state.draft?.version;
+  if (remote) {
+    const changedNode = state.dirty && !state.newNode && state.selected && JSON.stringify(next.graph.nodes.find(n => n.id === state.selected.id)) !== JSON.stringify(state.graph.nodes.find(n => n.id === state.selected.id));
+    const changedEdge = state.edgeDirty && state.edgeEditing && JSON.stringify(next.graph.edges.find(e => e.id === state.edgeEditing.id)) !== JSON.stringify(state.graph.edges.find(e => e.id === state.edgeEditing.id));
+    const label = changedNode ? state.selected.label : changedEdge ? state.edgeEditing.relation : '';
+    if (changedNode || changedEdge) notice(`${label} changed in another tab. Saving this form will replace that change; Discard form edits to keep it.`);
+  }
   state.draft = next; state.graph = next.graph; state.review = null;
   if (priorVersion !== next.version && !state.layoutSaving) state.layoutUndo = null;
   if (restoreInstructions || !state.instructionDirty) { state.strokes = structuredClone(next.strokes); state.captureFlowId = next.captureFlowId ?? null; }
@@ -58,17 +66,29 @@ export function acceptDraft(next, restoreInstructions = false) {
   renderEdgePicker(); draw(); layoutControls();
 }
 
-export function mutateDraft(tool, args) {
+/** Saves to the shared draft. A newer version saved by another tab is accepted first; `reapply` re-sends move-only changes at that version. */
+export function mutateDraft(tool, args, { reapply = false } = {}) {
   const id = state.draft.id, sessionId = state.graph.sessionId;
   state.pending++; state.review = null; layoutControls();
   const task = state.mutationTail.then(async () => {
     if (state.draft.id !== id) throw new Error('The active draft changed. Your action was not applied.');
-    const next = await api(tool, { draftId: id, baseDraftVersion: state.draft.version, ...args }, sessionId);
-    acceptDraft(next); return next;
+    let next;
+    try { next = await api(tool, { draftId: id, baseDraftVersion: state.draft.version, ...args }, sessionId); }
+    catch (error) {
+      if (error.payload?.error?.code !== 'DRAFT_VERSION_CONFLICT') throw error;
+      const current = await api('draft_read', { draftId: id }, sessionId);
+      if (current.state !== 'editing') { reopenCurrentDraft(current.state); throw new Error(`This draft was ${current.state} in another tab. Your action was not applied.`); }
+      acceptDraft(current, false, { remote: true });
+      if (!reapply) throw new Error('This draft changed in another tab. The latest version is now shown; repeat your change.');
+      next = await api(tool, { draftId: id, baseDraftVersion: current.version, ...args }, sessionId);
+    }
+    acceptDraft(next);
+    if (tool !== 'draft_discard') announceDraft(sessionId, id);
+    return next;
   });
   state.mutationTail = task.catch(error => {
     state.saveError = error.message;
-    if (error.status === 409) { state.draftConflict = true; $('edit-warning').hidden = false; }
+    if (error.payload?.error?.code === 'DRAFT_BASE_CONFLICT') { state.draftConflict = true; $('edit-warning').hidden = false; }
   }).finally(() => { state.pending--; layoutControls(); });
   return task;
 }
@@ -77,7 +97,7 @@ export function changeDraft(operation, group) {
   const operations = operation.type === 'batch' ? operation.operations : [operation];
   if (state.strokes.length && operations.some(op => ['move', 'layout', 'layout_region', 'retire_node', 'retire_edge', 'flow', 'retire_flow', 'edge'].includes(op.type) || (op.type === 'node' && (!state.graph.nodes.some(n => n.id === op.node.id) || op.node.status === 'retired')))) return Promise.reject(new Error('Clear or submit drawings before changing geometry or flow membership.'));
   if (!group) closeEditSession();
-  return mutateDraft('draft_change', { operation, ...(group ? { editGroup: group } : {}) });
+  return mutateDraft('draft_change', { operation, ...(group ? { editGroup: group } : {}) }, { reapply: operations.every(op => op.type === 'move') });
 }
 
 export async function flushForms() {
@@ -102,7 +122,7 @@ export function initDraftControls() {
   $('discard-draft').onclick = async () => {
     if (!confirm('Discard this entire draft, including unsaved form input, notes and drawings? The canonical graph will not change.')) return;
     clearTimeout(state.instructionTimer);
-    try { await mutateDraft('draft_discard', {}); await state.mutationTail; await resetDraft(); } catch (error) { notice(error.message); }
+    try { const id = state.draft.id, sessionId = state.graph.sessionId; await mutateDraft('draft_discard', {}); await state.mutationTail; await resetDraft(); announceDraft(sessionId, id); } catch (error) { notice(error.message); }
   };
   document.addEventListener('compositionstart', () => { state.composing = true; clearTimeout(state.propertyTimer); clearTimeout(state.instructionTimer); });
   document.addEventListener('compositionend', () => { state.composing = false; scheduleProperties(); if (state.instructionDirty) state.instructionTimer = setTimeout(() => saveInstructions().catch(saveFailure), 600); });
