@@ -79,7 +79,7 @@ The server does **not** collect transcripts, detect turns, interrupt a CLI or fo
 1. Open the canvas link. Select a node to edit **Properties**, or use **Add node / Connect** to create content.
 2. Existing valid fields autosave to a **durable draft**. New objects require an explicit save. Check the bottom save state.
 3. Choose **Scope**, then **Arrange → Auto layout** for the whole view, **Layout connected component** for all transitively connected nodes, or **Layout matching tags** for nodes sharing an original selected tag. Region commands show target counts and keep outside nodes fixed. Completion saves directly to the draft; there is no Apply step.
-4. Add instructions in **Inspector → Agent** or draw annotations. Choose **Review changes** to inspect the complete work.
+4. Write agent instructions at the bottom of **Properties** (**Agent instructions**): with one node selected, the instruction belongs to that node; with nothing selected, it is the general instruction. Draw annotations if useful. Choose **Review changes** to inspect the complete work.
 5. Choose **Submit to agent** to publish once and queue one immutable packet. Saving or opening Review does not notify the watcher.
 
 **Saved to draft ≠ submitted ≠ applied by an agent.** See the [step-by-step user guide](docs/USER-GUIDE.md) for selection, search, tag colors, START/END roles, Undo, conflicts and resuming.
@@ -153,7 +153,7 @@ Open http://127.0.0.1:43821/#demo-session. This agent-side commit publishes imme
 | Feedback | `feedback_submit`, `feedback_read`, `feedback_ack` |
 
 - `tools_list` may omit sessionId; other tools require it. Session IDs are 1–128 letters, digits, hyphens or underscores, beginning with a letter/digit.
-- Read actual `inputSchema`/`outputSchema` from `tools_list`; do not guess fields. The runtime guide is generated from [src/agent.ts in the repository](https://github.com/layorixinc/axcanvas/blob/main/src/agent.ts), not the contributor-only AGENTS.md. Source checkout is not needed by installed consumers.
+- Read actual `inputSchema`/`outputSchema` from `tools_list`; do not guess fields. The runtime guide is generated from [src/agent/api.ts in the repository](https://github.com/layorixinc/axcanvas/blob/main/src/agent/api.ts), not the contributor-only AGENTS.md. Source checkout is not needed by installed consumers.
 - Calls carry `requestId`, `sessionId`, `tool`, `arguments` and optional informational `actor`. A successful mutation replay must reuse the exact original tool/arguments/actor. Changed reuse returns 409.
 - Errors use non-2xx HTTP status, `isError:true` and `error` fields including paths/schema/recovery where available. Validation failures apply nothing and do not reserve requestId. Re-read/reconcile revision conflicts; never blindly overwrite human edits.
 - `graph_read` separates semantic nodes/edges/flows from layout. `graph_layout` saves geometry, does not compute it, and requires both `baseRevision` and `baseLayoutRevision`. See [layout fields, coordinate conventions and read-only example](docs/LAYOUT-DATA.md).

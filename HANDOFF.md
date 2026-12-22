@@ -1,11 +1,11 @@
 # axcanvas — session handoff
 
-Prepared 2026-11-28. This is source-checkout continuation context, not the generated runtime `/agents.md` guide. Implementation files and current repository state take precedence over this historical snapshot. No credentials, private canvas IDs or live graph contents belong here.
+Prepared 2026-11-28; updated 2026-12-22 after the modularization and the unreleased fixes listed below. This is source-checkout continuation context, not the generated runtime `/agents.md` guide. Implementation files and current repository state take precedence over this historical snapshot. No credentials, private canvas IDs or live graph contents belong here.
 
 ## Resume here
 
 1. Read [AGENTS.md](AGENTS.md), this document, [README.md](README.md), [SECURITY.md](SECURITY.md) and the task-specific design document before changing code.
-2. Inspect the current branch, working tree and relevant files. There were pre-existing modifications to package.json and package-lock.json when this handoff was prepared; preserve them and do not reset, silently commit or overwrite them.
+2. Inspect the current branch, working tree and relevant files. Preserve any uncommitted edits you did not make; do not reset, silently commit or overwrite them.
 3. Determine whether the next task belongs to axcanvas or the independent sibling project `../axbridge`. Cloud publication/authentication/MCP infrastructure belongs to axbridge; changes to this application's behavior require an explicit integration task.
 4. Identify any running server and its owner before restarting it. Do not assume a previous session's process handles, browser tabs or service names remain valid.
 5. Use temporary databases and isolated ports for verification. The existing `.axcanvas/` directory contains private persistent data and backups; it is not a disposable test fixture.
@@ -38,20 +38,22 @@ axcanvas is a local or explicitly trusted-LAN knowledge canvas. Agents use ordin
 
 ## Code map
 
+Module boundaries, entries and allowed dependencies are defined in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and enforced by `tests/architecture.test.ts`.
+
 | Area | Source of truth |
 | --- | --- |
 | CLI and runtime configuration | [src/cli.ts](src/cli.ts) |
-| HTTP routes, Host/Origin policy, SSE and long-poll | [src/server.ts](src/server.ts) |
-| Tool registry, schemas, errors and generated agent guide | [src/agent.ts](src/agent.ts) |
-| Domain and operation schemas | [src/schema.ts](src/schema.ts) |
-| SQLite, transactions, replay and persistence | [src/store.ts](src/store.ts) |
-| Draft operations and review/rebase behavior | [src/review.ts](src/review.ts) |
-| Immutable feedback SVG rendering | [src/feedback-image.ts](src/feedback-image.ts) |
-| Browser editing and workspace shell | [public/app.js](public/app.js), [public/workspace.js](public/workspace.js) |
-| Flow projection and layout | [public/flows.js](public/flows.js), [public/layout.js](public/layout.js), [public/regions.js](public/regions.js) |
-| Search and tag rendering | [public/search.js](public/search.js), [public/tags.js](public/tags.js) |
-| Shared embedded assets | [src/assets.ts](src/assets.ts), [scripts/build.mjs](scripts/build.mjs) |
-| Watcher | [scripts/watch.mjs](scripts/watch.mjs) |
+| HTTP routes, Host/Origin policy, SSE and long-poll | [src/http/server.ts](src/http/server.ts) |
+| Tool registry, schemas, errors and generated agent guide | [src/agent/api.ts](src/agent/api.ts) |
+| Domain and operation schemas, `GraphError` | [src/domain/schema.ts](src/domain/schema.ts), [src/domain/errors.ts](src/domain/errors.ts) |
+| SQLite, transactions, replay and persistence | [src/store/graph-store.ts](src/store/graph-store.ts) |
+| Draft operations and review/rebase behavior | [src/domain/review.ts](src/domain/review.ts) |
+| Immutable feedback SVG rendering | [src/feedback/feedback-image.ts](src/feedback/feedback-image.ts) |
+| Browser bootstrap, state and feature modules | [public/app.js](public/app.js), `public/core/`, `public/canvas/`, `public/editing/`, `public/layout/`, `public/review/`, `public/session/`, `public/ui/` |
+| Workspace shell | [public/workspace/workspace.js](public/workspace/workspace.js) |
+| Isomorphic flow projection, layout, regions, search and tags | `src/shared/` (served at `/shared/*.js`) |
+| Shared embedded assets | [src/http/assets.ts](src/http/assets.ts), [scripts/build.mjs](scripts/build.mjs) |
+| Watcher | [src/watcher/watch.mjs](src/watcher/watch.mjs) |
 | Installed package verification | [scripts/test-package.mjs](scripts/test-package.mjs), [scripts/distribution-smoke.mjs](scripts/distribution-smoke.mjs) |
 | Version preparation/publication | [scripts/release.mjs](scripts/release.mjs) |
 | Native release automation | [.github/workflows/release.yml](.github/workflows/release.yml) |
@@ -83,21 +85,27 @@ The release script stops on the first failure, keeps bumped metadata, does not r
 
 GitHub release publication is a separate explicit workflow on a matching version tag, with protected-environment approval and trusted publishing. Do not publish the same scoped name/version manually and through CI. Use [DISTRIBUTION.md](docs/DISTRIBUTION.md) for exact steps, not remembered commands from an older unscoped release.
 
-## Git baseline before these handoff edits
+## Work since 0.2.0 (unreleased, 2026-12-21 → 2026-12-22)
 
-Observed branch: `main`. Local HEAD was `27c220ef66` before this documentation task; the handoff commit itself will be newer.
+Every change followed the five-phase procedure now recorded in AGENTS.md and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#work-procedure). [CHANGELOG.md](CHANGELOG.md) `Unreleased` lists the user-visible effects.
 
-| Commit | Meaning | Observed publication state |
-| --- | --- | --- |
-| `055211b9ba` | Align layout docs and explain first npm publication | Last observed origin/main baseline |
-| `9e585a629d` | Scripted version bump and explicit npm publication | Local commit ahead of origin/main |
-| `27c220ef66` | Move npm publication to @layorixinc/axcanvas | Local commit ahead of origin/main |
+- **Modular structure.** Server modules live in `src/{domain,store,agent,feedback,http,watcher}`. Code shared by Node and the browser is in `src/shared/` (served at `/shared/*.js`). The browser app is split by feature under `public/` with one shared `state` object. `tests/architecture.test.ts` enforces placement, entry-only imports, the dependency matrix and load-time side effects.
+- **Inspector tab retention.** Draft refreshes no longer switch the Inspector back to Properties (`select(…, reveal=false)`).
+- **Per-node agent instructions.** Design and acceptance are in [docs/NODE-INSTRUCTIONS.md](docs/NODE-INSTRUCTIONS.md): a `node_instruction` draft operation, `nodeInstructions` in drafts and packets, `instructionWarnings` in `draft_review`. The Agent tab was replaced by a section at the bottom of Properties.
+- **Startup failures and caching.** Assets are served `no-store`. `public/boot.js` shows uncaught failures on the page ([ARCHITECTURE.md](docs/ARCHITECTURE.md#startup-failures-and-asset-caching-2026-12-22)).
+- **Several tabs on one draft.** `public/editing/draft-sync.js` keeps tabs of one browser on the latest draft. Version conflicts reconcile instead of leaving a tab stuck ([REVIEW-WORKFLOW.md](docs/REVIEW-WORKFLOW.md#several-tabs-on-one-draft-2026-12-22)).
 
-The pre-edit working tree reported modified package.json and package-lock.json. These include pre-existing version/formatting changes and are not owned by this handoff task. Recheck ownership before any future commit. No push, tag creation or registry publication is implied by this document.
+Open proposals the user deferred, not started:
+
+- **Collaboration auto-merge.** When the canonical graph changes and the draft has no real conflict, rebase automatically with `resolution:'fail'` instead of asking. Also rebase stored Undo checkpoints so Undo survives remote changes, and show a readable conflict list.
+- **Web canvas creation.** Add a File → New canvas button with a title, a way to rename a canvas title, and an empty-canvas hint for starting without an agent.
+
+Operational note observed on 2026-12-22: the user's own service ran from this checkout (`node src/cli.ts --host 0.0.0.0 --port 43821`). Assets are read once at startup, so a running server keeps serving the code it started with until restarted. Its data was intact; never restart it without the user's request.
 
 ## Verification already observed — historical, not rerun for this handoff
 
-- Source checks: 85 tests, TypeScript and configured browser-module syntax checks passed during scoped-package work.
+- At the 2026-12-22 update: `npm run check` (102 tests, TypeScript, 29 browser-module syntax checks), `npm run build`, the full `npm run test:browser` suite and isolated live servers on temporary databases passed. One earlier session ran `npm run test:package -- --browser` after the modularization. Native binaries were not rebuilt.
+- Earlier source checks: 85 tests, TypeScript and configured browser-module syntax checks passed during scoped-package work.
 - An isolated release-script run advanced 0.1.0 to 0.1.1, built and installed the actual package, exercised Chrome consumer scenarios and stopped in prepare-only mode.
 - Scoped package installation and offline `npm exec` succeeded with executable name `axcanvas`. The consumer check must run from the consumer directory; the initial prefix-only invocation failed and was corrected.
 - Scoped installed-package Chrome scenarios covered native Worker layout/cancel/Undo, reviewed editing/submission and both connected-component and original-tag-overlap commands.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Per-node agent instructions:
+  - Select one node to write an instruction for that node only; with nothing selected, the same field edits the general instruction. Several selected nodes cannot take an instruction. Text can no longer drift to another node when the selection changes.
+  - The instructions moved from the Agent tab to the bottom of Properties (Inspector tabs: Properties, History). Instructed nodes show a badge on the canvas, minimap and submitted image.
+  - Retiring a node keeps its instruction. Review flags it until you remove it or confirm sending it.
+  - Packets gain `nodeInstructions`, the draft API adds `node_instruction` and `draft_review` adds `instructionWarnings`. Older drafts and packets read as empty.
+  - A review opened before this upgrade must be reopened before Submit.
+- Fix: draft refreshes (autosave, Undo/Redo, drawing saves) no longer switch the Inspector back to Properties or take focus away from the field being typed in; only selecting a node yourself opens Properties.
+- Restructure the source into documented modules with explicit contracts ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)), enforced by `tests/architecture.test.ts`. Server code is in `src/{domain,store,agent,feedback,http,watcher}`. Code that runs in both Node and the browser is in `src/shared/`, served at `/shared/*.js`. The browser app is split into feature modules under `public/` around one shared state object. This removes the store↔domain import cycle and the server's imports of browser files. No change to HTTP routes, tools, schemas, the database or UI behavior. Browser module URLs other than `/app.js` changed (for example, `/flows.js` is now `/shared/flows.js`).
+- Contributors: work follows Planning → Asset production → Design → TDD implementation → Live verification (see AGENTS.md).
+
 ## 0.2.0 — 2026-12-08
 
 - A published canvas (`AXCANVAS_PUBLIC_URL` set) now opens from a link on another site, such as "Open in a new tab" in a chat app view: a cross-site top-level GET navigation of `/` is admitted. Assets, other paths, fetches and API calls stay same-origin, and local-only servers keep refusing every cross-site request.

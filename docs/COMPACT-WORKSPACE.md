@@ -19,7 +19,7 @@ Desktop uses exactly two compact top rows and one bottom status bar. The canvas 
 1. Document row: File, title, draft Undo/Redo, graph search, Inspector toggle and Review changes. Session ID entry, Copy link and recent sessions live in File; agent connection guidance is in the Connection popover.
 2. Command row: Scope, its adjacent Manage flows button, contextual active-tool commands and Arrange/View/Draw menus. No separate scope-description or permanent layout-explanation row.
 3. Canvas: a small left toolbox, unobstructed working surface, optional lower-right minimap. Temporary gesture previews and editing handles are spatially attached to the object, not another full-width toolbar.
-4. Inspector: collapsible 300px properties pane with Properties, Agent and History tabs. With no selection it shows a short hint and contextual selection/relationship controls, not every editor.
+4. Inspector: collapsible 300px properties pane with Properties and History tabs. Agent instructions are the bottom section of Properties (see [NODE-INSTRUCTIONS.md](NODE-INSTRUCTIONS.md)). With no selection it shows a short hint, contextual selection/relationship controls and the general instruction, not every editor.
 5. Status bar: current-tool hint, save state, connection/delivery summary, Details and Fit/zoom. File → Help and shortcuts contains keyboard help and third-party notices; there is no separate Help/About menu.
 
 Desktop acceptance targets: top chrome at most 96px, bottom bar at most 28px and at least 620px canvas height at 1365 × 768. The historical verification below measured 648px after implementation, versus the earlier 300px.
@@ -101,7 +101,8 @@ Aim for Office-style saved-state clarity without changing publication rules:
 
 - Connection indicator distinguishes server disconnected, no watcher, watcher connected, submitted/pending, applied, needs clarification and rejected. Do not collapse these into a misleading green Connected.
 - Save failures and canonical conflicts remain visible until resolved. A contextual conflict banner offers Inspect latest / rebase without permanently occupying space during normal editing.
-- Agent tab contains instructions, selected targets and received packet history. Optional attention badge indicates actual pending/response state, not invented completion.
+- The Agent instructions section at the bottom of Properties contains the instruction for the selected node (or the general instruction with no selection), the list of node instructions in the draft and received packet history. Multiple selection disables the field. Optional attention badge indicates actual pending/response state, not invented completion.
+- Only a user's own selection or create/edit action opens Properties. Draft refreshes re-render the selected node's Inspector content but never switch the active Inspector tab or move focus. Draft refreshes include instruction or drawing autosave responses, Undo/Redo, boundary-role edits and other draft mutations. Acceptance: with a node selected, typing an instruction until its autosave completes keeps the active tab, keeps focus in the field and loses no typed characters.
 
 ## Responsive and accessible behavior
 

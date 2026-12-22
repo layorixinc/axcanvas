@@ -15,8 +15,7 @@ Use the server's reachable address when the browser or agent is on another machi
 | Document row | File/open, draft Undo/Redo, search, Inspector toggle, Review changes |
 | Command row | Scope, Manage flows, Arrange, View and Draw options |
 | Left toolbox | Select, Hand, Center selection, Add node, Connect, Draw, Erase drawing |
-| Inspector → Properties | Node/relationship fields, tags/colors, flow roles, selection commands |
-| Inspector → Agent | Additional instructions and submitted feedback status |
+| Inspector → Properties | Node/relationship fields, tags/colors, flow roles, selection commands and, at the bottom, Agent instructions with submitted feedback status |
 | Inspector → History | Published semantic revision history, not every draft/layout change |
 | Bottom status bar | Save state, connection/watcher status, document details, Fit and zoom |
 
@@ -105,7 +104,12 @@ Manual moves or semantic edits can clear stored routes. Basic connections then r
 
 ## 6. Add instructions, review and submit
 
-1. In **Inspector → Agent**, write Additional instructions. Use **Draw (P)** to annotate the current scope if useful; use **Erase (E)** or **Draw → Clear drawing** to remove strokes.
+1. Write instructions in **Inspector → Properties → Agent instructions**:
+   - With one node selected, the field holds that node's own instruction. Selecting another node shows that node's instruction instead; each node keeps its own text. Nodes with an instruction show a speech-bubble badge, and the section lists every node instruction in the draft.
+   - With nothing selected, the field holds the general instruction for the draft.
+   - With several nodes selected, the field is disabled: select one node to write its instruction. Relationships do not take instructions.
+   - Use **Draw (P)** to annotate the current scope if useful; use **Erase (E)** or **Draw → Clear drawing** to remove strokes. Drawings belong to the general instruction.
+   - Retiring a node keeps its instruction. Review flags it, and you either remove it or confirm sending it.
 2. Choose **Review changes**. Valid active forms are flushed before the complete net diff is calculated. Invalid or unfinished forms must be fixed or explicitly discarded; they are not silently omitted.
 3. Inspect the before/after values, layout changes, final snapshot and instructions. **Back to editing** lets you continue.
 4. Choose **Submit to agent** once everything is ready.
